@@ -367,6 +367,7 @@ function FlexSectionsInput({ value, onChange }) {
     text: "Free paragraph. Newlines are preserved.",
     list: "One item per line — renders as a numbered list.",
     code: "Monospace code block — paste code or commands here.",
+    link: "One link per line: Label | https://example.com — click the label to open in a new tab.",
   };
 
   return (
@@ -395,6 +396,7 @@ function FlexSectionsInput({ value, onChange }) {
               <option value="text">text</option>
               <option value="list">list</option>
               <option value="code">code</option>
+              <option value="link">link</option>
             </select>
             <button className={styles.iconBtn} onClick={() => moveUp(i)}   title="Move up">↑</button>
             <button className={styles.iconBtn} onClick={() => moveDown(i)} title="Move down">↓</button>
@@ -411,6 +413,7 @@ function FlexSectionsInput({ value, onChange }) {
             placeholder={
               sec.type === "list" ? "First item\nSecond item\nThird item" :
               sec.type === "code" ? "paste code here..." :
+              sec.type === "link" ? "Official Docs | https://example.com/docs\nGitHub Repo | https://github.com/org/repo" :
               "Section content..."
             }
             style={sec.type === "code" ? {fontFamily:"monospace",fontSize:"0.85em"} : {}}
