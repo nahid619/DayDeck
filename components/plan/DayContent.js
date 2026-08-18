@@ -347,6 +347,18 @@ function FlexCard({ card }) {
           );
         }
 
+        if (sec.type === "link") {
+          const items = parseLinkLines(content);
+          if (!items.length) return null;
+          return (
+            <Section key={i} label={sec.label}>
+              <div className={styles.sourcesList}>
+                {items.map((item, j) => <LinkRow key={j} label={item.label} url={item.url} />)}
+              </div>
+            </Section>
+          );
+        }
+
         // default: "text" — pre-wrap paragraph
         return (
           <Section key={i} label={sec.label}>
@@ -365,6 +377,34 @@ function Section({ label, children }) {
       {children}
     </div>
   );
+}
+
+/* ── Flex "link" section ──
+   Content is stored as one link per line: "Label | https://example.com".
+   If a line has no "|", the whole line is used as both label and url. */
+function parseLinkLines(content) {
+  return (content || "")
+    .split("\n")
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(line => {
+      const idx = line.indexOf("|");
+      if (idx === -1) return { label: line, url: line };
+      return {
+        label: line.slice(0, idx).trim() || line.slice(idx + 1).trim(),
+        url:   line.slice(idx + 1).trim(),
+      };
+    });
+}
+
+function LinkRow({ label, url }) {
+  const content = (
+    <div className={styles.sourceItem}>
+      <div className={styles.sourceIcon}>🔗</div>
+      <span className={styles.sourceTitle}>{label}</span>
+    </div>
+  );
+  return url ? <a href={url} target="_blank" rel="noopener noreferrer">{content}</a> : content;
 }
 
 function SourceRow({ source }) {
