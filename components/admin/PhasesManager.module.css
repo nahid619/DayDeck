@@ -1,3 +1,4 @@
+/* components/admin/PhasesManager.module.css  */
 .wrap { display:flex;flex-direction:column;height:100%;overflow:hidden; }
 .panelHdr {
   display:flex;align-items:center;gap:8px;padding:12px 14px;
@@ -52,6 +53,17 @@
 .input:focus { border-color:var(--accent); }
 .deleteWarning { font-size:13px;color:var(--text);line-height:1.7; }
 .deleteWarning strong { color:var(--accent2); }
+
+/* Related resources (links) */
+.sourcesWrap { display:flex;flex-direction:column;gap:6px; }
+.sourceRow { display:flex;align-items:center;gap:6px; }
+.srcAddBtn {
+  align-self:flex-start;padding:6px 14px;background:none;
+  border:1px dashed var(--border2);border-radius:var(--radius);
+  color:var(--muted);font-size:12px;font-weight:600;font-family:var(--font);
+  transition:border-color .15s,color .15s;
+}
+.srcAddBtn:hover { border-color:var(--accent);color:var(--accent); }
 
 /* Hover-only actions (#13) */
 .phaseActions {
