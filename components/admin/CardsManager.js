@@ -33,6 +33,30 @@ export default function CardsManager({ plan, phase, onToast }) {
     phase:    phase.phaseId,
   });
 
+  // Strip blank {label:"",url:""} placeholder rows from flex "link" sections before saving
+  // (kept in editable state so the "+ Add Link" row stays visible while typing).
+  function cleanFlexLinkSections(data) {
+    if (!Array.isArray(data.sections)) return data;
+    return {
+      ...data,
+      sections: data.sections.map(sec => {
+        if (sec.type !== "link") return sec;
+        const cleaned = (sec.content || "")
+          .split("\n")
+          .map(l => l.trim())
+          .filter(Boolean)
+          .filter(line => {
+            const idx = line.indexOf("|");
+            const label = idx === -1 ? line : line.slice(0, idx).trim();
+            const url   = idx === -1 ? ""   : line.slice(idx + 1).trim();
+            return label || url;
+          })
+          .join("\n");
+        return { ...sec, content: cleaned };
+      }),
+    };
+  }
+
   /* ── Add ── */
   function openAdd() {
     setFormData(blankCard()); setError(""); setModal("add");
@@ -65,7 +89,7 @@ export default function CardsManager({ plan, phase, onToast }) {
 
   async function handleAdd() {
     setError("");
-    const result = await mutate("/api/cards", "POST", formData);
+    const result = await mutate("/api/cards", "POST", cleanFlexLinkSections(formData));
     if (!result) { setError("Failed to create card"); return; }
     refetch(); setModal(null);
     onToast("Card created");
@@ -79,7 +103,7 @@ export default function CardsManager({ plan, phase, onToast }) {
 
   async function handleEdit() {
     setError("");
-    const result = await mutate(`/api/cards/${formData._id}`, "PUT", formData);
+    const result = await mutate(`/api/cards/${formData._id}`, "PUT", cleanFlexLinkSections(formData));
     if (!result) { setError("Failed to update card"); return; }
     refetch(); setModal(null);
     onToast("Card updated");
@@ -444,7 +468,6 @@ function parseLinkContent(content) {
 
 function serializeLinkContent(links) {
   return links
-    .filter(l => (l.label || "").trim() || (l.url || "").trim())
     .map(l => `${l.label || ""} | ${l.url || ""}`)
     .join("\n");
 }
