@@ -36,7 +36,7 @@ export async function POST(request) {
     const body = await parseBody(request);
     if (!body) return fail("Invalid JSON body");
 
-    const { planSlug, planId, phaseId, label, title, meta, weekGoal } = body;
+    const { planSlug, planId, phaseId, label, title, meta, weekGoal, resources } = body;
     if (!planSlug || !phaseId || !label) {
       return fail("planSlug, phaseId, and label are required");
     }
@@ -68,6 +68,11 @@ export async function POST(request) {
       title:     title?.trim()    || "",
       meta:      meta?.trim()     || "",
       weekGoal:  weekGoal?.trim() || "",
+      resources: Array.isArray(resources)
+        ? resources
+            .map(r => ({ t: (r.t || "").trim(), u: (r.u || "").trim() }))
+            .filter(r => r.t || r.u)
+        : [],
       order,
       createdAt: new Date(),
     };
