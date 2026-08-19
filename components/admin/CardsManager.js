@@ -367,7 +367,7 @@ function FlexSectionsInput({ value, onChange }) {
     text: "Free paragraph. Newlines are preserved.",
     list: "One item per line — renders as a numbered list.",
     code: "Monospace code block — paste code or commands here.",
-    link: "One link per line: Label | https://example.com — click the label to open in a new tab.",
+    link: "Add a row per link — enter the display text and the URL. Click the text to open in a new tab.",
   };
 
   return (
@@ -405,25 +405,80 @@ function FlexSectionsInput({ value, onChange }) {
           <div style={{fontSize:"0.75em",opacity:0.55,paddingLeft:"2px"}}>
             {typeHints[sec.type || "text"]}
           </div>
-          <textarea
-            className={styles.textarea}
-            rows={sec.type === "code" ? 5 : 3}
-            value={sec.content || ""}
-            onChange={e => update(i,"content",e.target.value)}
-            placeholder={
-              sec.type === "list" ? "First item\nSecond item\nThird item" :
-              sec.type === "code" ? "paste code here..." :
-              sec.type === "link" ? "Official Docs | https://example.com/docs\nGitHub Repo | https://github.com/org/repo" :
-              "Section content..."
-            }
-            style={sec.type === "code" ? {fontFamily:"monospace",fontSize:"0.85em"} : {}}
-          />
+          {sec.type === "link" ? (
+            <LinksInput content={sec.content} onChange={v => update(i, "content", v)} />
+          ) : (
+            <textarea
+              className={styles.textarea}
+              rows={sec.type === "code" ? 5 : 3}
+              value={sec.content || ""}
+              onChange={e => update(i,"content",e.target.value)}
+              placeholder={
+                sec.type === "list" ? "First item\nSecond item\nThird item" :
+                sec.type === "code" ? "paste code here..." :
+                "Section content..."
+              }
+              style={sec.type === "code" ? {fontFamily:"monospace",fontSize:"0.85em"} : {}}
+            />
+          )}
         </div>
       ))}
       <button className={styles.srcAddBtn} onClick={addSection}>+ Add Section</button>
     </div>
   );
 }
+/* ── Links input (for flex "link" sections) — dynamic array of {label, url} rows,
+   stored/serialized into the section's `content` string as "Label | URL" per line
+   so the viewer's existing parser (DayContent.js) needs no changes. ── */
+function parseLinkContent(content) {
+  return (content || "")
+    .split("\n")
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(line => {
+      const idx = line.indexOf("|");
+      if (idx === -1) return { label: line, url: "" };
+      return { label: line.slice(0, idx).trim(), url: line.slice(idx + 1).trim() };
+    });
+}
+
+function serializeLinkContent(links) {
+  return links
+    .filter(l => (l.label || "").trim() || (l.url || "").trim())
+    .map(l => `${l.label || ""} | ${l.url || ""}`)
+    .join("\n");
+}
+
+function LinksInput({ content, onChange }) {
+  const links = parseLinkContent(content);
+  const rows = links.length ? links : [{ label: "", url: "" }];
+
+  function updateRow(i, k, v) {
+    const next = rows.map((r, idx) => idx === i ? { ...r, [k]: v } : r);
+    onChange(serializeLinkContent(next));
+  }
+  function addRow()        { onChange(serializeLinkContent([...rows, { label: "", url: "" }])); }
+  function removeRow(i)    { onChange(serializeLinkContent(rows.filter((_, idx) => idx !== i))); }
+
+  return (
+    <div className={styles.sourcesWrap}>
+      {rows.map((row, i) => (
+        <div key={i} className={styles.sourceRow}>
+          <input className={styles.input} value={row.label}
+            onChange={e => updateRow(i, "label", e.target.value)}
+            placeholder="Display text (e.g. What is DevOps)" style={{flex:2}} />
+          <input className={styles.input} value={row.url}
+            onChange={e => updateRow(i, "url", e.target.value)}
+            placeholder="https://example.com" style={{flex:3}} />
+          <button className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+            onClick={() => removeRow(i)} title="Remove link">✕</button>
+        </div>
+      ))}
+      <button className={styles.srcAddBtn} onClick={addRow}>+ Add Link</button>
+    </div>
+  );
+}
+
 /* ── Sources input — dynamic array of {t, u, b} objects ── */
 function SourcesInput({ value, onChange }) {
   const BLANK_SRC = { t:"", u:"", b:"docs" };
