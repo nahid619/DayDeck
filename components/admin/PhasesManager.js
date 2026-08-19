@@ -8,7 +8,7 @@ import useMutation from "@/hooks/useMutation";
 import AdminModal  from "./AdminModal";
 import styles      from "./PhasesManager.module.css";
 
-const BLANK = { phaseId:"", label:"", title:"", meta:"", weekGoal:"" };
+const BLANK = { phaseId:"", label:"", title:"", meta:"", weekGoal:"", resources:[] };
 
 export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPlanUpdated, onToast }) {
   const { data: phases, loading, refetch } = useFetch(`/api/phases?planSlug=${plan.slug}`);
@@ -26,6 +26,13 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
   useEffect(() => { setModal(null); }, [plan.slug]);
 
   const set = (k, v) => { setFormData(p => ({ ...p, [k]: v })); setIsDirty(true); };
+
+  // Drop blank {t:"",u:""} placeholder rows before persisting
+  function cleanResources(resources) {
+    return (Array.isArray(resources) ? resources : [])
+      .map(r => ({ t: (r.t || "").trim(), u: (r.u || "").trim() }))
+      .filter(r => r.t || r.u);
+  }
 
   /* ── Drag (#20) ── */
   function onDragStart(i) { dragIdx.current = i; }
@@ -56,7 +63,12 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
   async function handleAdd() {
     setError("");
     if (!formData.phaseId || !formData.label) { setError("Phase ID and label are required"); return; }
-    const created = await mutate("/api/phases", "POST", { ...formData, planSlug: plan.slug, planId: plan._id });
+    const created = await mutate("/api/phases", "POST", {
+      ...formData,
+      planSlug: plan.slug,
+      planId: plan._id,
+      resources: cleanResources(formData.resources),
+    });
     if (!created) { setError("Failed to create phase"); return; }
     refetch(); setModal(null);
     onToast(`Phase "${created.label}" created`);
@@ -69,7 +81,10 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
   }
   async function handleEdit() {
     setError("");
-    const updated = await mutate(`/api/phases/${formData._id}`, "PUT", formData);
+    const updated = await mutate(`/api/phases/${formData._id}`, "PUT", {
+      ...formData,
+      resources: cleanResources(formData.resources),
+    });
     if (!updated) { setError("Failed to update phase"); return; }
     refetch();
     if (selectedPhase?._id === updated._id) onSelectPhase(updated);
@@ -178,6 +193,12 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
               onChange={e => set("weekGoal", e.target.value)}
               placeholder="Set up your dev environment" />
           </Field>
+          <Field label="Related Resources" hint="Links shown alongside the goal — docs, YouTube, etc.">
+            <PhaseResourcesInput
+              value={Array.isArray(formData.resources) ? formData.resources : []}
+              onChange={v => set("resources", v)}
+            />
+          </Field>
         </div>
       </AdminModal>
 
@@ -206,6 +227,39 @@ function Field({ label, hint, children }) {
         {label}{hint && <span className={styles.fieldHint}> — {hint}</span>}
       </label>
       {children}
+    </div>
+  );
+}
+
+/* ── Related resources input — dynamic array of {t, u} link rows.
+   Same {t: displayText, u: url} shape as card sources, so the viewer's
+   existing SourceItem renderer works for phase resources unchanged. ── */
+function PhaseResourcesInput({ value, onChange }) {
+  const BLANK_RES = { t: "", u: "" };
+  const rows = value.length ? value : [{ ...BLANK_RES }];
+
+  function addRow()     { onChange([...rows, { ...BLANK_RES }]); }
+  function removeRow(i) { onChange(rows.filter((_, idx) => idx !== i)); }
+  function updateRow(i, k, v) {
+    const next = rows.map((r, idx) => idx === i ? { ...r, [k]: v } : r);
+    onChange(next);
+  }
+
+  return (
+    <div className={styles.sourcesWrap}>
+      {rows.map((row, i) => (
+        <div key={i} className={styles.sourceRow}>
+          <input className={styles.input} value={row.t || ""}
+            onChange={e => updateRow(i, "t", e.target.value)}
+            placeholder="Display text (e.g. React Docs, YouTube tutorial)" style={{flex:2}} />
+          <input className={styles.input} value={row.u || ""}
+            onChange={e => updateRow(i, "u", e.target.value)}
+            placeholder="https://example.com" style={{flex:3}} />
+          <button className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+            onClick={() => removeRow(i)} title="Remove link">✕</button>
+        </div>
+      ))}
+      <button className={styles.srcAddBtn} onClick={addRow}>+ Add Link</button>
     </div>
   );
 }
