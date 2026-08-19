@@ -69,6 +69,26 @@ export default function DetailPanel({ plan, phases, cards, selectedCard }) {
             </div>
           )}
 
+          {/* Phase goal */}
+          {phaseInfo?.weekGoal && (
+            <div className={styles.detailBlock}>
+              <div className={styles.detailLabel}>Goal</div>
+              <div className={styles.sectionText}>{phaseInfo.weekGoal}</div>
+            </div>
+          )}
+
+          {/* Phase related resources */}
+          {phaseInfo?.resources?.length > 0 && (
+            <div className={styles.detailBlock}>
+              <div className={styles.detailLabel}>Related resources</div>
+              <div className={styles.sourcesList}>
+                {phaseInfo.resources.map((r, i) => (
+                  <SourceItem key={i} source={r} />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Card type specific metadata */}
           {plan.cardType === CARD_TYPES.DAY_PLAN && <DayPlanMeta card={selectedCard} />}
           {plan.cardType === CARD_TYPES.STORIES  && <StoriesMeta card={selectedCard} />}
