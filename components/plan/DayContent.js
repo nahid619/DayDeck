@@ -64,16 +64,24 @@ export default function DayContent({ plan, phase, card, onNavigate, hasPrev, has
         )}
         <PhaseInfo phase={phase} />
         <StudyBar cardId={card._id} />
-        {plan.cardType === CARD_TYPES.DAY_PLAN  && <DayPlanCard  card={card} />}
-        {plan.cardType === CARD_TYPES.STORIES   && <StoriesCard  card={card} />}
-        {plan.cardType === CARD_TYPES.REFERENCE && <ReferenceCard card={card} />}
-        {plan.cardType === CARD_TYPES.FLEX       && <FlexCard      card={card} />}
+        <CardView cardType={plan.cardType} card={card} />
 
         <NoteBox key={card._id} cardId={card._id} />
         <FinishButton cardId={card._id} hasNext={hasNext} onNext={() => onNavigate(1)} />
       </div>
     </main>
   );
+}
+
+/** The card itself. The admin panel uses this too, so a preview is the real thing. */
+export function CardView({ cardType, card }) {
+  switch (cardType) {
+    case CARD_TYPES.DAY_PLAN:  return <DayPlanCard   card={card} />;
+    case CARD_TYPES.STORIES:   return <StoriesCard   card={card} />;
+    case CARD_TYPES.REFERENCE: return <ReferenceCard card={card} />;
+    case CARD_TYPES.FLEX:      return <FlexCard      card={card} />;
+    default:                   return null;
+  }
 }
 
 /* Phase goal and resources for phones and tablets, where the right-hand
@@ -352,7 +360,7 @@ function ConceptItem({ item }) {
 }
 
 
-export function FlexCard({ card }) {
+function FlexCard({ card }) {
   const sections = Array.isArray(card.sections) ? card.sections : [];
 
   return (
@@ -363,8 +371,8 @@ export function FlexCard({ card }) {
       <h1 className={styles.dayTitle}>{card.title}</h1>
 
       {sections.map((sec, i) => {
-        if (!sec || !sec.label) return null;
-        const content = sec.content || "";
+        const content = sec?.content || "";
+        if (!content.trim()) return null;
 
         if (sec.type === "code") {
           return (
@@ -416,7 +424,7 @@ export function FlexCard({ card }) {
 function Section({ label, children }) {
   return (
     <div className={styles.section}>
-      <div className={styles.sectionLabel}>{label}</div>
+      {label && <div className={styles.sectionLabel}>{label}</div>}
       {children}
     </div>
   );

@@ -3,17 +3,20 @@
 // Full CRUD for cards inside a selected phase.
 // Renders dynamic form fields based on plan.cardType using CARD_FIELDS from cardSchema.
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { CARD_TYPES, CARD_FIELDS } from "@/lib/cardSchema";
 import useFetch    from "@/hooks/useFetch";
 import useMutation from "@/hooks/useMutation";
 import AdminModal  from "./AdminModal";
 import SmartPaste  from "./SmartPaste";
+import MoveCardModal from "./MoveCardModal";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { CardView }  from "@/components/plan/DayContent";
 import styles      from "./CardsManager.module.css";
 
 export default function CardsManager({ plan, phase, onCountsChanged, onToast }) {
   const url = `/api/cards?planSlug=${encodeURIComponent(plan.slug)}&phase=${encodeURIComponent(phase.phaseId)}`;
-  const { data: cards, loading, refetch } = useFetch(url);
+  const { data, loading, refetch } = useFetch(url);
   const { mutate, loading: saving, lastError } = useMutation();
 
   const [modal,          setModal]          = useState(null);
@@ -23,6 +26,14 @@ export default function CardsManager({ plan, phase, onCountsChanged, onToast }) 
   const [deleteError,    setDeleteError]    = useState("");
   const [showSmartPaste, setShowSmartPaste] = useState(false);
   const [isDirty,        setIsDirty]        = useState(false);
+  const [tab,            setTab]            = useState("edit");  // "edit" | "preview"
+  const [copyOf,         setCopyOf]         = useState(null);    // the card being duplicated
+  const [cards,          setCards]          = useState(null);    // `data`, plus a drag not saved yet
+
+  const dragIdx = useRef(null);
+  const [dragOver, setDragOver] = useState(null);
+
+  useEffect(() => { setCards(data); }, [data]);
 
   // Reset when phase changes
   useEffect(() => { setModal(null); setError(""); setShowAll(false); }, [phase._id]);
@@ -32,6 +43,7 @@ export default function CardsManager({ plan, phase, onCountsChanged, onToast }) 
     planId:   plan._id,
     cardType: plan.cardType,
     phase:    phase.phaseId,
+    ...(plan.cardType === CARD_TYPES.STORIES && { part: phase.phaseId }),
     // Required on day-plan cards, and nearly always the phase's own label
     ...(plan.cardType === CARD_TYPES.DAY_PLAN && { weekLabel: phase.label }),
   });
@@ -62,7 +74,7 @@ export default function CardsManager({ plan, phase, onCountsChanged, onToast }) 
 
   /* ── Add ── */
   function openAdd() {
-    setFormData(blankCard()); setError(""); setIsDirty(false); setModal("add");
+    setFormData(blankCard()); setCopyOf(null); setTab("edit"); setError(""); setIsDirty(false); setModal("add");
   }
 
   /* ── Smart Paste ── */
@@ -71,38 +83,58 @@ export default function CardsManager({ plan, phase, onCountsChanged, onToast }) 
     setShowSmartPaste(true);
   }
 
-  function handleSmartParsed(parsed) {
-    // Build the full formData in one shot — no conditional spreading,
-    // no truthy checks that would silently drop empty strings.
-    const merged = {
-      ...blankCard(),
-      title:    typeof parsed.title    === "string" ? parsed.title    : "",
-      badge:    typeof parsed.badge    === "string" ? parsed.badge    : "",
-      color:    typeof parsed.color    === "string" ? parsed.color    : "",
-      sections: Array.isArray(parsed.sections)      ? parsed.sections : [],
-      // day-plan / stories may also surface a topic field
-      ...(parsed.topic ? { topic: parsed.topic } : {}),
-    };
-    // Set formData first, then open modal — avoids any batching edge cases
-    setFormData(merged);
+  function handleSmartParsed(card) {
+    setFormData({ ...blankCard(), ...card });
+    setCopyOf(null); setTab("edit"); setError("");
     setIsDirty(true); // nothing is saved yet, so closing would lose the import
-    setError("");
     setShowSmartPaste(false);
     setModal("add");
   }
 
+  /* ── Duplicate ── */
+  function openCopy(card, e) {
+    e.stopPropagation();
+    const { _id, order, createdAt, updatedAt, ...copy } = card;
+    setFormData(copy); setCopyOf(card); setTab("edit"); setError("");
+    setIsDirty(true); setModal("add");
+  }
+
+  /* ── Drag to reorder ── */
+  async function onDrop(to) {
+    const from = dragIdx.current;
+    setDragOver(null);
+    if (from === null || from === to) return;
+    const next = [...cards];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setCards(next); // show it at once; the server's list follows
+    const result = await mutate("/api/cards/move", "POST", {
+      id: moved._id, phase: phase.phaseId, after: next[to - 1]?._id || null,
+    });
+    if (!result) { setCards(data); onToast(lastError.current || "Card order was not saved", "error"); }
+    refetch();
+    if (result) onToast("Card order updated");
+  }
+
   async function handleAdd() {
     setError("");
-    const result = await mutate("/api/cards", "POST", cleanFlexLinkSections(formData));
+    const result = await mutate("/api/cards", "POST", {
+      ...cleanFlexLinkSections(formData),
+      ...(copyOf && { copyOf: copyOf._id }),
+    });
     if (!result) { setError(lastError.current || "Failed to create card"); return; }
+    // A copy belongs next to its original, not at the end of the phase
+    if (copyOf && result.phase === copyOf.phase) {
+      await mutate("/api/cards/move", "POST", { id: result._id, phase: result.phase, after: copyOf._id });
+    }
     refetch(); onCountsChanged(); setModal(null);
-    onToast("Card created");
+    onToast(copyOf ? "Copy created" : "Card created");
   }
 
   /* ── Edit ── */
   function openEdit(card, e) {
     e.stopPropagation();
-    setFormData({ ...card }); setError(""); setIsDirty(false); setModal("edit");
+    setFormData({ ...card }); setTab("edit"); setError(""); setIsDirty(false); setModal("edit");
   }
 
   async function handleEdit() {
@@ -155,8 +187,18 @@ export default function CardsManager({ plan, phase, onCountsChanged, onToast }) 
             No cards in this phase yet. Add the first one!
           </div>
         )}
-        {(cards || []).map(card => (
-          <div key={card._id} className={styles.cardItem}>
+        {(cards || []).map((card, i) => (
+          <div
+            key={card._id}
+            className={`${styles.cardItem} ${dragOver === i ? styles.dragOver : ""}`}
+            draggable
+            onDragStart={() => { dragIdx.current = i; }}
+            onDragEnter={() => setDragOver(i)}
+            onDragOver={e => e.preventDefault()}
+            onDragEnd={() => { dragIdx.current = null; setDragOver(null); }}
+            onDrop={() => onDrop(i)}
+          >
+            <span className={styles.dragHandle} title="Drag to reorder" aria-hidden="true">⠿</span>
             <div className={styles.cardLeft}>
               <span className={styles.cardOrder}>
                 {plan.cardType === CARD_TYPES.DAY_PLAN  && (card.day || card.order)}
@@ -178,6 +220,8 @@ export default function CardsManager({ plan, phase, onCountsChanged, onToast }) 
             </div>
             <div className={styles.cardActions}>
               <button className={styles.iconBtn} onClick={e => openEdit(card, e)} title="Edit">✎</button>
+              <button className={styles.iconBtn} onClick={e => openCopy(card, e)} title="Duplicate">⧉</button>
+              <button className={styles.iconBtn} onClick={() => { setFormData(card); setModal("move"); }} title="Move to…">⇄</button>
               <button className={`${styles.iconBtn} ${styles.iconBtnDanger}`} onClick={e => openDelete(card, e)} title="Delete">✕</button>
             </div>
           </div>
@@ -187,20 +231,43 @@ export default function CardsManager({ plan, phase, onCountsChanged, onToast }) 
       {/* Add / Edit modal */}
       <AdminModal
         open={modal === "add" || modal === "edit"}
-        title={modal === "add" ? `Add Card — ${phase.label}` : "Edit Card"}
+        title={modal === "edit" ? "Edit Card" : `${copyOf ? "Duplicate" : "Add"} Card — ${phase.label}`}
         onClose={() => setModal(null)}
         onConfirm={modal === "add" ? handleAdd : handleEdit}
         confirmLabel={modal === "add" ? "Create Card" : "Save Changes"}
         loading={saving} error={error} isDirty={isDirty}
       >
-        <CardForm
-          showAll={showAll}
-          onToggleShowAll={() => setShowAll(s => !s)}
-          data={formData}
-          onChange={update => { setFormData(update); setIsDirty(true); }}
-          cardType={plan.cardType}
-        />
+        <div className={styles.formTabs} role="tablist">
+          {[["edit", "Edit"], ["preview", "Preview"]].map(([value, label]) => (
+            <button
+              key={value} type="button" role="tab" aria-selected={tab === value}
+              className={`${styles.formTab} ${tab === value ? styles.formTabOn : ""}`}
+              onClick={() => setTab(value)}
+            >{label}</button>
+          ))}
+        </div>
+        {tab === "preview" ? (
+          <div className={styles.preview}>
+            <ErrorBoundary><CardView cardType={plan.cardType} card={formData} /></ErrorBoundary>
+          </div>
+        ) : (
+          <CardForm
+            showAll={showAll}
+            onToggleShowAll={() => setShowAll(s => !s)}
+            data={formData}
+            onChange={update => { setFormData(update); setIsDirty(true); }}
+            cardType={plan.cardType}
+          />
+        )}
       </AdminModal>
+
+      {modal === "move" && (
+        <MoveCardModal
+          plan={plan} phase={phase} card={formData} summary={cardSummary}
+          onClose={() => setModal(null)}
+          onMoved={message => { setModal(null); refetch(); onToast(message); }}
+        />
+      )}
 
       {/* Delete confirm */}
       <AdminModal
@@ -392,6 +459,7 @@ function TagsInput({ value, onChange }) {
           placeholder="Type and press Enter or Add"
           onChange={e => setDraft(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+          onBlur={add} // so text left in the box isn't lost when saving
         />
         <button className={styles.tagAddBtn} onClick={add}>Add</button>
       </div>

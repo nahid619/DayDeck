@@ -6,30 +6,37 @@
 // Either path ends with the Add Card modal opening pre-filled and fully editable.
 
 import { useState } from "react";
+import { readCard, pasteFields, exampleJson } from "@/lib/smartCard";
 import styles from "./SmartPaste.module.css";
 
-const JSON_PLACEHOLDER = `Paste a card JSON object here, e.g.:
+const TEXT_PLACEHOLDER = {
+  "day-plan": `Paste the notes for one day here — any format works.
 
-{
-  "title": "Check if a Number is a Fibonacci Number",
-  "badge": "Q5",
-  "color": "",
-  "sections": [
-    { "label": "Problem",   "type": "text", "content": "..." },
-    { "label": "Algorithm", "type": "text", "content": "..." },
-    { "label": "Example",   "type": "code", "content": "..." }
-  ]
-}`;
+Day 5: Lists and Tuples (about 2 hours)
+Learn: creating lists, slicing, tuple unpacking
+Practice: write a program that removes duplicates from a list
+https://docs.python.org/3/tutorial/datastructures.html`,
+  stories: `Paste one user story here — any format works.
 
-const TEXT_PLACEHOLDER = `Paste your raw card content here — any format works.
+Story 014 — Restrict record access
+As an admin, I want private accounts so that reps only see their own.
+- Org-wide default is Private
+- Managers can see their team's accounts`,
+  reference: `Paste notes about one topic here — any format works.
+
+Caching (intermediate)
+Keep the result of slow work so the next request is fast.
+Why: fewer database reads
+Commands: redis-cli ping`,
+  flex: `Paste your raw card content here — any format works.
 
 Q5 — Check if a Number is a Fibonacci Number
 Problem: Take a number. Print whether it belongs to the Fibonacci series.
 Algorithm: A number n is Fibonacci if (5n²+4) or (5n²-4) is a perfect square.
-* int(x**0.5)**2 == x  → checks for a perfect square
 Example:
   Input: 21
-  Output: 21 is a Fibonacci number`;
+  Output: 21 is a Fibonacci number`,
+};
 
 export default function SmartPaste({ cardType = "flex", onParsed, onClose }) {
   const [mode,    setMode]    = useState(null);   // null | "json" | "text"
@@ -53,17 +60,17 @@ export default function SmartPaste({ cardType = "flex", onParsed, onClose }) {
       setError("Invalid JSON. Check for missing commas, brackets, or quotes.");
       return;
     }
-    if (!parsed || typeof parsed !== "object") {
-      setError("Paste a JSON object, not an array or primitive.");
+    if (Array.isArray(parsed) && parsed.length === 1) parsed = parsed[0];
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      setError("Paste the JSON of one card: { … }");
       return;
     }
-    onParsed({
-      title:    typeof parsed.title    === "string" ? parsed.title    : "",
-      badge:    typeof parsed.badge    === "string" ? parsed.badge    : "",
-      color:    "",
-      sections: Array.isArray(parsed.sections)      ? parsed.sections : [],
-      ...(parsed.topic ? { topic: parsed.topic } : {}),
-    });
+    const card = readCard(cardType, parsed);
+    if (!Object.keys(card).length) {
+      setError(`None of these fields belong on this type of card. It uses: ${pasteFields(cardType).map(f => f.key).join(", ")}`);
+      return;
+    }
+    onParsed(card);
     onClose();
   }
 
@@ -79,9 +86,10 @@ export default function SmartPaste({ cardType = "flex", onParsed, onClose }) {
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ text, cardType }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || `Server error ${res.status}`);
-      onParsed(json);
+      const json = await res.json().catch(() => null);
+      if (res.status === 401) throw new Error("your session has expired — sign in again");
+      if (!res.ok || !json) throw new Error(json?.error || `server error (${res.status})`);
+      onParsed(json.data);
       onClose();
     } catch (e) {
       setError("Parse failed: " + (e.message || "unknown error"));
@@ -154,7 +162,7 @@ export default function SmartPaste({ cardType = "flex", onParsed, onClose }) {
                 value={raw}
                 onChange={e => { setRaw(e.target.value); setError(""); }}
                 onKeyDown={handleKey}
-                placeholder={mode === "json" ? JSON_PLACEHOLDER : TEXT_PLACEHOLDER}
+                placeholder={mode === "json" ? `Paste a card JSON object here, e.g.:\n\n${exampleJson(cardType)}` : TEXT_PLACEHOLDER[cardType]}
                 spellCheck={false}
                 autoFocus
                 style={mode === "json" ? { fontFamily: "monospace", fontSize: "12px" } : {}}

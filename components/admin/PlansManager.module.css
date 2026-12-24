@@ -76,3 +76,6 @@
 .planItem:focus-within .planActions {
   opacity: 1;
 }
+
+/* Touch screens have no hover, so the buttons must always be visible */
+@media (hover: none) { .planActions { opacity: 1; } }

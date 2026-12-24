@@ -7,7 +7,7 @@ import { useState, useMemo } from "react";
 import useMutation         from "@/hooks/useMutation";
 import { parseDocument }   from "@/lib/parseDocument";
 import { planImport, buildImport } from "@/lib/planImport";
-import { FlexCard }        from "@/components/plan/DayContent";
+import { CardView }        from "@/components/plan/DayContent";
 import AdminModal          from "./AdminModal";
 import styles              from "./ImportModal.module.css";
 
@@ -189,7 +189,7 @@ export default function ImportModal({ plan, onClose, onImported }) {
                       </div>
                       {action === "update"  && <div className={styles.changes}>{it.changes.join(" · ")}</div>}
                       {action === "replace" && <div className={styles.changes}>Text and formatting from the document; your own links and extra sections stay</div>}
-                      {viewing === it.key && <div className={styles.preview}><FlexCard card={shown} /></div>}
+                      {viewing === it.key && <div className={styles.preview}><CardView cardType={plan.cardType} card={shown} /></div>}
                     </div>
                   );
                 })}

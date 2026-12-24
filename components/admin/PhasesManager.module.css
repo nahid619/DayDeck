@@ -98,3 +98,6 @@
   color:var(--accent); font-size:11px; font-weight:700; padding:5px 8px; white-space:nowrap;
 }
 .importBtn:hover { border-color:var(--accent); }
+
+/* Touch screens have no hover, so the buttons must always be visible */
+@media (hover: none) { .phaseActions { opacity: 1; } }

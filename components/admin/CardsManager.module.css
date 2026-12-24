@@ -159,3 +159,27 @@
   border-color: var(--accent);
 }
 
+
+
+/* Drag, form tabs, preview, move */
+.cardItem[draggable=true] { cursor:grab; }
+.dragHandle { color:var(--muted2); font-size:14px; flex-shrink:0; }
+.dragOver { border-color:var(--accent); background:var(--surf2); }
+.formTabs { display:flex; gap:6px; margin-bottom:16px; }
+.formTab {
+  font-size:12px; font-weight:600; color:var(--muted); background:none;
+  border:1px solid var(--border2); border-radius:20px; padding:5px 16px;
+}
+.formTab:hover { color:var(--text); border-color:var(--accent); }
+.formTabOn { color:var(--accent); border-color:var(--accent); }
+.preview { padding:20px; background:var(--bg); border:1px solid var(--border2); border-radius:var(--radius); }
+.moveCard { font-size:14px; color:var(--text); }
+@media (max-width:480px) {
+  .panelHdr { flex-wrap:wrap; }
+  .hdrLeft  { flex-basis:100%; }
+  .dragHandle { display:none; } /* dragging needs a mouse; use ⇄ instead */
+  .cardActions { gap:0; }
+}
+
+/* Touch screens have no hover, so the buttons must always be visible */
+@media (hover: none) { .cardActions { opacity: 1; } }
