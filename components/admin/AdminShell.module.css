@@ -163,3 +163,12 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+/* Keep Backup / View Site / Sign Out on screen on phones */
+@media (max-width: 480px) {
+  .topbar     { padding: 0 10px; gap: 8px; }
+  .adminBadge { display: none; }
+  .breadcrumb { display: none; }
+  .topRight   { gap: 6px; }
+  .viewSiteBtn, .signOutBtn { padding: 4px 8px; white-space: nowrap; }
+}

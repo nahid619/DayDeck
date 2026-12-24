@@ -10,9 +10,20 @@ import styles      from "./PhasesManager.module.css";
 
 const BLANK = { phaseId:"", label:"", title:"", meta:"", weekGoal:"", resources:[] };
 
+/** Internal phase key from its label: "Week 1" → "week1", made unique in the plan. */
+function autoPhaseId(label, phases) {
+  if (!label.trim()) return "";
+  const taken = new Set((phases || []).map(p => p.phaseId));
+  // Labels with no a-z/0-9 (e.g. Bangla) still need a usable key
+  const base  = label.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24) || "phase";
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
 export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPlanUpdated, onToast }) {
   const { data: phases, loading, refetch } = useFetch(`/api/phases?planSlug=${plan.slug}`);
-  const { mutate, loading: saving }        = useMutation();
+  const { mutate, loading: saving, lastError } = useMutation();
   const [modal,       setModal]       = useState(null);
   const [formData,    setFormData]    = useState(BLANK);
   const [error,       setError]       = useState("");
@@ -46,12 +57,13 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
     const reordered = [...phases];
     const [moved]   = reordered.splice(fromIdx, 1);
     reordered.splice(dropIdx, 0, moved);
-    await Promise.all(
+    const results = await Promise.all(
       reordered.map((p, i) =>
         mutate(`/api/phases/${p._id}`, "PUT", { order: i + 1 })
       )
     );
     refetch();
+    if (results.some(r => !r)) { onToast("Phase order was not fully saved — try again", "error"); return; }
     onToast("Phase order updated");
   }
 
@@ -69,7 +81,7 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
       planId: plan._id,
       resources: cleanResources(formData.resources),
     });
-    if (!created) { setError("Failed to create phase"); return; }
+    if (!created) { setError(lastError.current || "Failed to create phase"); return; }
     refetch(); setModal(null);
     onToast(`Phase "${created.label}" created`);
   }
@@ -85,7 +97,7 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
       ...formData,
       resources: cleanResources(formData.resources),
     });
-    if (!updated) { setError("Failed to update phase"); return; }
+    if (!updated) { setError(lastError.current || "Failed to update phase"); return; }
     refetch();
     if (selectedPhase?._id === updated._id) onSelectPhase(updated);
     setModal(null);
@@ -100,7 +112,7 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
   async function handleDelete() {
     setDeleteError("");
     const res = await mutate(`/api/phases/${formData._id}`, "DELETE");
-    if (!res) { setDeleteError("Failed to delete phase — try again"); return; }
+    if (!res) { setDeleteError(lastError.current || "Failed to delete phase — try again"); return; }
     refetch();
     if (selectedPhase?._id === formData._id) onSelectPhase(null);
     setModal(null);
@@ -108,8 +120,13 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
   }
 
   function handleLabelChange(val) {
-    const auto = val.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 8);
-    setFormData(p => ({ ...p, label: val, phaseId: p.phaseId === "" ? auto : p.phaseId }));
+    const isNew = modal === "add"; // cards point at phaseId, so never change it on edit
+    setFormData(p => ({
+      ...p,
+      label: val,
+      // Follow the label until the admin types their own ID
+      phaseId: isNew && p.phaseId === autoPhaseId(p.label, phases) ? autoPhaseId(val, phases) : p.phaseId,
+    }));
     setIsDirty(true);
   }
 

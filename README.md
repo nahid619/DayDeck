@@ -39,8 +39,9 @@ daydeck/
 │   │   │   └── [id]/
 │   │   ├── phases/                 # Phases CRUD
 │   │   │   └── [id]/
-│   │   └── cards/                  # Cards CRUD
-│   │       └── [id]/
+│   │   ├── cards/                  # Cards CRUD
+│   │   │   └── [id]/
+│   │   └── export/                 # Full JSON backup (admin only)
 │   ├── admin/
 │   │   ├── page.js                 # Login page
 │   │   └── dashboard/page.js       # Admin panel (protected)
@@ -197,6 +198,7 @@ From the dashboard you can:
 - **Plans tab** — Create new plans, edit title/slug/emoji/color/order, delete plans (cascades to all phases and cards)
 - **Phases tab** — Select a plan, then add/edit/reorder/delete its phases
 - **Cards tab** — Select a plan, then add/edit/delete cards. Card fields shown depend on the plan's `cardType`
+- **↓ Backup** (top bar) — Download every plan, phase and card as one JSON file
 
 All changes are live immediately — no rebuild or restart needed.
 

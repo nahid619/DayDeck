@@ -12,6 +12,7 @@ export default function AdminModal({
   isDirty = false,   // caller sets true when form has unsaved changes
 }) {
   const confirmRef = useRef(null);
+  const pressedBackdrop = useRef(false);
 
   // Escape key closes (#15)
   useEffect(() => {
@@ -36,8 +37,14 @@ export default function AdminModal({
   if (!open) return null;
 
   return (
-    <div className={styles.backdrop} onClick={handleClose}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+    // Close only when the press STARTED on the backdrop. Selecting text and
+    // releasing outside the form also fires a click here, and must not close it.
+    <div
+      className={styles.backdrop}
+      onMouseDown={e => { pressedBackdrop.current = e.target === e.currentTarget; }}
+      onClick={e => { if (e.target === e.currentTarget && pressedBackdrop.current) handleClose(); }}
+    >
+      <div className={styles.modal} role="dialog" aria-modal="true">
         <div className={styles.hdr}>
           <h2 className={styles.title}>{title}</h2>
           <button className={styles.closeBtn} onClick={handleClose} aria-label="Close">✕</button>

@@ -14,7 +14,7 @@ import styles      from "./CardsManager.module.css";
 export default function CardsManager({ plan, phase, onToast }) {
   const url = `/api/cards?planSlug=${plan.slug}&phase=${phase.phaseId}`;
   const { data: cards, loading, refetch } = useFetch(url);
-  const { mutate, loading: saving }       = useMutation();
+  const { mutate, loading: saving, lastError } = useMutation();
 
   const [modal,          setModal]          = useState(null);
   const [formData,       setFormData]       = useState({});
@@ -22,6 +22,7 @@ export default function CardsManager({ plan, phase, onToast }) {
   const [showAll,        setShowAll]        = useState(false);
   const [deleteError,    setDeleteError]    = useState("");
   const [showSmartPaste, setShowSmartPaste] = useState(false);
+  const [isDirty,        setIsDirty]        = useState(false);
 
   // Reset when phase changes
   useEffect(() => { setModal(null); setError(""); setShowAll(false); }, [phase._id]);
@@ -59,7 +60,7 @@ export default function CardsManager({ plan, phase, onToast }) {
 
   /* ── Add ── */
   function openAdd() {
-    setFormData(blankCard()); setError(""); setModal("add");
+    setFormData(blankCard()); setError(""); setIsDirty(false); setModal("add");
   }
 
   /* ── Smart Paste ── */
@@ -82,6 +83,7 @@ export default function CardsManager({ plan, phase, onToast }) {
     };
     // Set formData first, then open modal — avoids any batching edge cases
     setFormData(merged);
+    setIsDirty(true); // nothing is saved yet, so closing would lose the import
     setError("");
     setShowSmartPaste(false);
     setModal("add");
@@ -90,7 +92,7 @@ export default function CardsManager({ plan, phase, onToast }) {
   async function handleAdd() {
     setError("");
     const result = await mutate("/api/cards", "POST", cleanFlexLinkSections(formData));
-    if (!result) { setError("Failed to create card"); return; }
+    if (!result) { setError(lastError.current || "Failed to create card"); return; }
     refetch(); setModal(null);
     onToast("Card created");
   }
@@ -98,13 +100,13 @@ export default function CardsManager({ plan, phase, onToast }) {
   /* ── Edit ── */
   function openEdit(card, e) {
     e.stopPropagation();
-    setFormData({ ...card }); setError(""); setModal("edit");
+    setFormData({ ...card }); setError(""); setIsDirty(false); setModal("edit");
   }
 
   async function handleEdit() {
     setError("");
     const result = await mutate(`/api/cards/${formData._id}`, "PUT", cleanFlexLinkSections(formData));
-    if (!result) { setError("Failed to update card"); return; }
+    if (!result) { setError(lastError.current || "Failed to update card"); return; }
     refetch(); setModal(null);
     onToast("Card updated");
   }
@@ -118,7 +120,7 @@ export default function CardsManager({ plan, phase, onToast }) {
   async function handleDelete() {
     setDeleteError("");
     const res = await mutate(`/api/cards/${formData._id}`, "DELETE");
-    if (!res) { setDeleteError("Failed to delete card — try again"); return; }
+    if (!res) { setDeleteError(lastError.current || "Failed to delete card — try again"); return; }
     refetch(); setModal(null);
     onToast("Card deleted", "error");
   }
@@ -187,13 +189,13 @@ export default function CardsManager({ plan, phase, onToast }) {
         onClose={() => setModal(null)}
         onConfirm={modal === "add" ? handleAdd : handleEdit}
         confirmLabel={modal === "add" ? "Create Card" : "Save Changes"}
-        loading={saving} error={error}
+        loading={saving} error={error} isDirty={isDirty}
       >
         <CardForm
           showAll={showAll}
           onToggleShowAll={() => setShowAll(s => !s)}
           data={formData}
-          onChange={setFormData}
+          onChange={update => { setFormData(update); setIsDirty(true); }}
           cardType={plan.cardType}
         />
       </AdminModal>
@@ -281,6 +283,17 @@ function CardField({ field, value, onChange }) {
     </label>
   );
 
+  // Imported cards can hold structured data in a plain field (e.g. API-guide "sec").
+  // A text box would show "[object Object]" and overwrite it, so show it read-only.
+  if (value && typeof value === "object" && !Array.isArray(value)) return (
+    <div className={styles.fieldRow}>
+      {labelEl}
+      <textarea className={styles.textarea} rows={4} readOnly value={JSON.stringify(value, null, 2)}
+        style={{ opacity: 0.6, fontFamily: "monospace", fontSize: "0.85em" }} />
+      <span className={styles.fieldHint}>Imported structured data — read-only here, kept as it is when you save</span>
+    </div>
+  );
+
   if (type === "text") return (
     <div className={styles.fieldRow}>
       {labelEl}
@@ -340,7 +353,15 @@ function CardField({ field, value, onChange }) {
   return null;
 }
 
-/* ── Tags input — dynamic array of strings ── */
+/** Text for one tag. Imported "concepts"/"core" items can be objects — React
+    cannot render those directly — so show their main field instead. */
+function tagText(tag) {
+  if (tag === null || typeof tag !== "object") return String(tag);
+  const main = tag.concept || tag.title || tag.aspect || tag.step || tag.name;
+  return typeof main === "string" ? main : JSON.stringify(tag);
+}
+
+/* ── Tags input — dynamic array of strings (object items are kept untouched) ── */
 function TagsInput({ value, onChange }) {
   const [draft, setDraft] = useState("");
 
@@ -357,7 +378,7 @@ function TagsInput({ value, onChange }) {
       <div className={styles.tagsList}>
         {value.map((tag, i) => (
           <span key={i} className={styles.tag}>
-            {tag}
+            <span title={typeof tag === "object" ? JSON.stringify(tag, null, 2) : undefined}>{tagText(tag)}</span>
             <button className={styles.tagRemove} onClick={() => remove(i)}>×</button>
           </span>
         ))}

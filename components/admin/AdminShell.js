@@ -15,6 +15,7 @@ export default function AdminShell({ initialPlans }) {
   const [selectedPhase, setSelectedPhase] = useState(null);
   const [activeTab,     setActiveTab]     = useState("plans");
   const [toasts,        setToasts]        = useState([]);
+  const [exporting,     setExporting]     = useState(false);
 
   // Toast system (#16)
   const addToast = useCallback((message, type = "success") => {
@@ -22,6 +23,30 @@ export default function AdminShell({ initialPlans }) {
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
   }, []);
+
+  // Download every plan, phase and card as one JSON file
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const res  = await fetch("/api/export");
+      const text = await res.text();
+      if (res.status === 401) throw new Error("your session has expired, sign in again");
+      if (!res.ok) throw new Error(`server error (${res.status})`);
+
+      const { counts } = JSON.parse(text); // also proves the file arrived complete
+      const href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      const a    = document.createElement("a");
+      a.href     = href;
+      a.download = `daydeck-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      addToast(`Backup saved: ${counts.plans} plans, ${counts.phases} phases, ${counts.cards} cards`);
+    } catch (e) {
+      addToast(`Backup failed: ${e.message}`, "error");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function handleSelectPlan(plan) {
     setSelectedPlan(plan);
@@ -83,6 +108,9 @@ export default function AdminShell({ initialPlans }) {
         </nav>
 
         <div className={styles.topRight}>
+          <button className={styles.viewSiteBtn} onClick={handleExport} disabled={exporting} title="Download all plans, phases and cards">
+            {exporting ? "Backing up…" : "↓ Backup"}
+          </button>
           <a href="/" target="_blank" className={styles.viewSiteBtn}>↗ View Site</a>
           <button className={styles.signOutBtn} onClick={() => signOut({ callbackUrl: "/admin" })}>
             Sign Out

@@ -15,13 +15,15 @@ const CARD_TYPE_OPTIONS = [
   { value: CARD_TYPES.FLEX,      label: "Flex (custom freeform sections)" },
 ];
 
+const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 const BLANK_PLAN = {
   slug:"", title:"", fullTitle:"", emoji:"📚", color:"#60A5FA",
   tabLabel:"", cardType: CARD_TYPES.DAY_PLAN, description:"", eyebrow:"",
 };
 
 export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPlan, onToast }) {
-  const { mutate, loading } = useMutation();
+  const { mutate, loading, lastError } = useMutation();
   const [modal,    setModal]    = useState(null);
   const [formData, setFormData] = useState(BLANK_PLAN);
   const [error,    setError]    = useState("");
@@ -46,13 +48,17 @@ export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPl
     reordered.splice(dropIdx, 0, moved);
     const withOrder = reordered.map((p, i) => ({ ...p, order: i + 1 }));
     setPlans(withOrder);
-    await Promise.all(
+    const results = await Promise.all(
       withOrder.map((p, i) =>
         plans[i]?._id !== p._id || plans[i]?.order !== p.order
           ? mutate(`/api/plans/${p._id}`, "PUT", { order: i + 1 })
-          : Promise.resolve()
+          : true
       )
     );
+    if (results.some(r => !r)) {
+      onToast("Tab order was not fully saved — reload and try again", "error");
+      return;
+    }
     onToast("Tab order updated");
   }
 
@@ -71,7 +77,7 @@ export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPl
       fullTitle: formData.fullTitle || formData.title,
     };
     const created = await mutate("/api/plans", "POST", payload);
-    if (!created) { setError("Failed to create plan"); return; }
+    if (!created) { setError(lastError.current || "Failed to create plan"); return; }
     setPlans(prev => [...prev, created]);
     setModal(null);
     onToast(`Plan "${created.title}" created`);
@@ -85,7 +91,7 @@ export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPl
   async function handleEdit() {
     setError("");
     const updated = await mutate(`/api/plans/${formData._id}`, "PUT", formData);
-    if (!updated) { setError("Failed to update plan"); return; }
+    if (!updated) { setError(lastError.current || "Failed to update plan"); return; }
     setPlans(prev => prev.map(p => p._id === updated._id ? updated : p));
     if (selectedPlan?._id === updated._id) onSelectPlan(updated);
     setModal(null);
@@ -100,7 +106,7 @@ export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPl
   async function handleDelete() {
     setDeleteError("");
     const res = await mutate(`/api/plans/${formData._id}`, "DELETE");
-    if (!res) { setDeleteError("Failed to delete plan — try again"); return; }
+    if (!res) { setDeleteError(lastError.current || "Failed to delete plan — try again"); return; }
     setPlans(prev => prev.filter(p => p._id !== formData._id));
     if (selectedPlan?._id === formData._id) onSelectPlan(null);
     setModal(null);
@@ -108,12 +114,19 @@ export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPl
   }
 
   function handleTitleChange(val) {
-    const auto = val.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const isNew = modal === "add";
     setFormData(p => ({
       ...p,
       title: val,
-      slug:  p.slug === "" || p.slug === auto.slice(0,-1) ? auto : p.slug,
-      tabLabel: p.tabLabel === "" || p.tabLabel === p.title ? `${p.emoji} ${val}` : p.tabLabel,
+      // Follow the title until the admin types their own slug. Never touch the
+      // slug of an existing plan — it is the plan's public URL.
+      slug: isNew && p.slug === slugify(p.title) ? slugify(val) : p.slug,
+      // Left blank, the tab label is filled in on save (see handleAdd). On an
+      // existing plan, keep it in step only if it still mirrors the title.
+      tabLabel:
+        p.tabLabel && p.tabLabel === `${p.emoji} ${p.title}` ? `${p.emoji} ${val}` :
+        p.tabLabel && p.tabLabel === p.title                 ? val :
+        p.tabLabel,
     }));
     markDirty();
   }
