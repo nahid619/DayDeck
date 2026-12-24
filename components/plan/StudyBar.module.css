@@ -1,0 +1,36 @@
+/* components/plan/StudyBar.module.css */
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.btn {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  background: none; border: 1px solid var(--border2); border-radius: 20px;
+  padding: 5px 12px; transition: color .15s, border-color .15s, background .15s;
+}
+.btn:hover { color: var(--text); border-color: var(--accent); }
+.on { color: var(--accent); border-color: var(--accent); background: var(--effort-light-bg); }
+
+.note { margin-top: 28px; }
+.noteLabel {
+  display: block; margin-bottom: 8px;
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+}
+.noteInput {
+  width: 100%; resize: vertical; min-height: 76px;
+  background: var(--surf); color: var(--text);
+  border: 1px dashed var(--border2); border-radius: var(--radius);
+  padding: 12px 14px; font-size: var(--text-sm); line-height: 1.6;
+}
+.noteInput::placeholder { color: var(--muted2); }
+.noteInput:focus { outline: none; border: 1px solid var(--accent); }
+
+.finish {
+  margin-top: 20px; padding: 10px 20px;
+  background: var(--accent); color: var(--on-accent);
+  border: none; border-radius: var(--radius); font-size: 13px; font-weight: 700;
+}
+.finish:hover { opacity: .88; }
+
+.progress { display: flex; align-items: center; gap: 10px; }
+.track { flex: 1; height: 5px; border-radius: 5px; background: var(--surf3); overflow: hidden; }
+.fill { height: 100%; border-radius: 5px; background: var(--accent); transition: width .25s ease; }
+.percent { font-family: var(--mono); font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }

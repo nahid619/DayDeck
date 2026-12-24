@@ -301,3 +301,8 @@
   .tabsDesktop { display: none; }
   .tabsMobile  { display: flex; }
 }
+
+
+/* Phones: search and theme matter more than the totals, which the page shows anyway */
+.themeBtn { white-space: nowrap; }
+@media (max-width: 600px) { .badge { display: none; } }

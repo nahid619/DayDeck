@@ -4,6 +4,8 @@
 
 import { CARD_TYPES, CARD_TYPE_LABELS } from "@/lib/cardSchema";
 import { safeUrl }    from "@/lib/safeUrl";
+import useStudy       from "@/hooks/useStudy";
+import { ProgressBar } from "./StudyBar";
 import styles         from "./DetailPanel.module.css";
 
 /** Phase colors cycle every 8 phases. The values live in styles/theme.css, which
@@ -21,6 +23,8 @@ export function getPhaseColor(phaseIndex) {
 export default function DetailPanel({ plan, phases, cards, selectedCard }) {
   const totalCards  = cards.length;
   const totalPhases = phases.length;
+  const { done }    = useStudy();
+  const doneCards   = cards.filter(c => done[c._id]).length;
 
   // Find phase info for selected card
   const phaseIndex  = selectedCard ? phases.findIndex(p => p.phaseId === selectedCard.phase) : -1;
@@ -40,6 +44,7 @@ export default function DetailPanel({ plan, phases, cards, selectedCard }) {
           <StatChip value={totalCards}  label="Cards"  />
           <StatChip value={totalPhases} label="Phases" />
         </div>
+        <ProgressBar done={doneCards} total={totalCards} />
       </div>
 
       {/* ── Card details (when selected) ── */}
@@ -116,6 +121,11 @@ export default function DetailPanel({ plan, phases, cards, selectedCard }) {
           <div className={styles.emptyText}>Select a card from the sidebar to see details here</div>
         </div>
       )}
+
+      <div className={styles.shortcuts}>
+        <kbd>←</kbd> <kbd>→</kbd> cards · <kbd>C</kbd> complete · <kbd>B</kbd> bookmark · <kbd>R</kbd> review
+        · <kbd>N</kbd> note · <kbd>/</kbd> filter
+      </div>
     </aside>
   );
 }

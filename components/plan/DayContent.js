@@ -1,12 +1,21 @@
 "use client";
 // components/plan/DayContent.js
 
+import { useRef, useEffect } from "react";
 import { CARD_TYPES } from "@/lib/cardSchema";
 import { safeUrl }    from "@/lib/safeUrl";
 import { SourceItem } from "./DetailPanel";
+import Markdown, { Inline } from "./Markdown";
+import CodeBlock      from "./CodeBlock";
+import StudyBar, { NoteBox, FinishButton } from "./StudyBar";
 import styles         from "./DayContent.module.css";
 
 export default function DayContent({ plan, phase, card, onNavigate, hasPrev, hasNext }) {
+  const mainRef = useRef(null);
+
+  // Start every card at the top
+  useEffect(() => { mainRef.current?.scrollTo(0, 0); }, [card?._id]);
+
   if (!card) {
     const emptyLabel =
       plan.cardType === CARD_TYPES.STORIES   ? "Pick a story from the sidebar to begin" :
@@ -38,7 +47,7 @@ export default function DayContent({ plan, phase, card, onNavigate, hasPrev, has
   const accentStyle = card.color ? { "--card-color": card.color } : {};
 
   return (
-    <main className={styles.main} style={accentStyle}>
+    <main className={styles.main} style={accentStyle} ref={mainRef}>
       <div className={styles.contentHdr}>
         <span className={styles.contentTitle}>{titleText}</span>
         <div className={styles.navBtns}>
@@ -48,15 +57,20 @@ export default function DayContent({ plan, phase, card, onNavigate, hasPrev, has
       </div>
 
       <div className={styles.contentBody} key={card?._id}>
-        <PhaseInfo phase={phase} />
-        {/* Color accent bar — full width, outside padding */}
+        {/* Color accent bar — full width, outside padding. Must come first: it is
+            pulled up over the padding above it. */}
         {card?.color && (
           <div className={styles.colorBar} style={{ background: card.color }} />
         )}
+        <PhaseInfo phase={phase} />
+        <StudyBar cardId={card._id} />
         {plan.cardType === CARD_TYPES.DAY_PLAN  && <DayPlanCard  card={card} />}
         {plan.cardType === CARD_TYPES.STORIES   && <StoriesCard  card={card} />}
         {plan.cardType === CARD_TYPES.REFERENCE && <ReferenceCard card={card} />}
         {plan.cardType === CARD_TYPES.FLEX       && <FlexCard      card={card} />}
+
+        <NoteBox key={card._id} cardId={card._id} />
+        <FinishButton cardId={card._id} hasNext={hasNext} onNext={() => onNavigate(1)} />
       </div>
     </main>
   );
@@ -72,7 +86,7 @@ function PhaseInfo({ phase }) {
     <details className={styles.phaseInfo}>
       <summary className={styles.phaseSummary}>{phase.label} — goal &amp; resources</summary>
       <div className={styles.phaseBody}>
-        {phase.weekGoal && <p>{phase.weekGoal}</p>}
+        {phase.weekGoal && <p><Inline text={phase.weekGoal} /></p>}
         {resources.map((r, i) => <SourceItem key={i} source={r} />)}
       </div>
     </details>
@@ -112,13 +126,13 @@ function DayPlanCard({ card }) {
       {card.topics?.length > 0 && (
         <Section label="What you'll learn">
           <div className={styles.topicsList}>
-            {card.topics.map((t, i) => <div key={i} className={styles.topicItem}>{t}</div>)}
+            {card.topics.map((t, i) => <div key={i} className={styles.topicItem}><span><Inline text={t} /></span></div>)}
           </div>
         </Section>
       )}
       {card.practice && (
         <Section label="Practice task">
-          <div className={styles.practiceBox}>{card.practice}</div>
+          <div className={styles.practiceBox}><Markdown text={card.practice} /></div>
         </Section>
       )}
       {card.concepts?.length > 0 && (
@@ -158,7 +172,7 @@ function StoriesCard({ card }) {
 
       {card.userStory && (
         <Section label="User story">
-          <div className={styles.userStoryBox}>{card.userStory}</div>
+          <div className={styles.userStoryBox}><Markdown text={card.userStory} /></div>
         </Section>
       )}
       {card.acceptanceCriteria?.length > 0 && (
@@ -167,7 +181,7 @@ function StoriesCard({ card }) {
             {card.acceptanceCriteria.map((ac, i) => (
               <div key={i} className={styles.acItem}>
                 <span className={styles.acNum}>{i + 1}</span>
-                <span>{ac}</span>
+                <span><Inline text={ac} /></span>
               </div>
             ))}
           </div>
@@ -180,6 +194,8 @@ function StoriesCard({ card }) {
 function ReferenceCard({ card }) {
   const sec = (card.sec && typeof card.sec === "object") ? card.sec : {};
   const hasSecContent = Object.keys(sec).length > 0;
+  // Imported SLDS cards store a yes/no flag here instead of a note
+  const cssNote = /^(true|false)$/i.test(card.cssNa || "") ? "" : card.cssNa;
 
   return (
     <>
@@ -195,7 +211,7 @@ function ReferenceCard({ card }) {
           ◈ {card.difficulty}{card.timeEstimate && <> · {card.timeEstimate}</>}
         </div>
       )}
-      {card.snippet && <Section label="Overview"><div className={styles.practiceBox}>{card.snippet}</div></Section>}
+      {card.snippet && <Section label="Overview"><div className={styles.practiceBox}><Markdown text={card.snippet} /></div></Section>}
       {hasSecContent && <ApiSecContent sec={sec} />}
 
       {card.core?.length > 0 && (
@@ -205,20 +221,20 @@ function ReferenceCard({ card }) {
           </div>
         </Section>
       )}
-      {card.why && <Section label="Why it matters"><div className={styles.practiceBox}>{card.why}</div></Section>}
+      {card.why && <Section label="Why it matters"><div className={styles.practiceBox}><Markdown text={card.why} /></div></Section>}
       {card.sldsClasses && <Section label="SLDS classes"><code className={styles.inlineCode}>{card.sldsClasses}</code></Section>}
-      {card.sldsCode && <Section label="Code example"><pre className={styles.codeBlock}><code>{card.sldsCode}</code></pre></Section>}
-      {card.customCss && <Section label="Custom CSS"><pre className={styles.codeBlock}><code>{card.customCss}</code></pre></Section>}
-      {card.cssNa && <Section label="CSS note"><div className={styles.practiceBox}>{card.cssNa}</div></Section>}
-      {card.scenario && <Section label="Scenario"><div className={styles.practiceBox}>{card.scenario}</div></Section>}
-      {card.notes && <Section label="Notes"><div className={styles.practiceBox}>{card.notes}</div></Section>}
+      {card.sldsCode && <Section label="Code example"><CodeBlock code={card.sldsCode} lang="xml" /></Section>}
+      {card.customCss && <Section label="Custom CSS"><CodeBlock code={card.customCss} lang="css" /></Section>}
+      {cssNote && <Section label="CSS note"><div className={styles.practiceBox}><Markdown text={cssNote} /></div></Section>}
+      {card.scenario && <Section label="Scenario"><div className={styles.practiceBox}><Markdown text={card.scenario} /></div></Section>}
+      {card.notes && <Section label="Notes"><div className={styles.practiceBox}><Markdown text={card.notes} /></div></Section>}
 
       {card.deeper?.length > 0 && (
         <Section label="Go deeper">
           <div className={styles.topicsList}>
             {card.deeper.map((d, i) => (
               <div key={i} className={styles.topicItem}>
-                {typeof d==="object" ? (d.title||d.definition||JSON.stringify(d)) : String(d)}
+                <span><Inline text={typeof d==="object" ? (d.title||d.definition||JSON.stringify(d)) : String(d)} /></span>
               </div>
             ))}
           </div>
@@ -311,7 +327,7 @@ function ConceptItem({ item }) {
 
   // Plain string — just show it
   if (typeof obj !== "object" || obj === null) {
-    return <div className={styles.topicItem}>{String(obj)}</div>;
+    return <div className={styles.topicItem}><span><Inline text={String(obj)} /></span></div>;
   }
 
   // Structured object — pull the most meaningful fields first
@@ -353,7 +369,7 @@ function FlexCard({ card }) {
         if (sec.type === "code") {
           return (
             <Section key={i} label={sec.label}>
-              <pre className={styles.codeBlock}><code>{content}</code></pre>
+              <CodeBlock code={content} />
             </Section>
           );
         }
@@ -366,7 +382,7 @@ function FlexCard({ card }) {
                 {items.map((item, j) => (
                   <div key={j} className={styles.acItem}>
                     <span className={styles.acNum}>{j + 1}</span>
-                    <span>{item}</span>
+                    <span><Inline text={item} /></span>
                   </div>
                 ))}
               </div>
@@ -389,7 +405,7 @@ function FlexCard({ card }) {
         // default: "text" — pre-wrap paragraph
         return (
           <Section key={i} label={sec.label}>
-            <div className={styles.practiceBox}>{content}</div>
+            <div className={styles.practiceBox}><Markdown text={content} /></div>
           </Section>
         );
       })}

@@ -1,0 +1,9 @@
+/* styles/code.css — code colors (class names come from highlight.js).
+   Uses the phase text colors, which already have readable light and dark sets. */
+.hljs-comment, .hljs-quote                                         { color: var(--muted); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-name       { color: var(--p5-text); }
+.hljs-string, .hljs-regexp, .hljs-addition                         { color: var(--p2-text); }
+.hljs-number, .hljs-meta, .hljs-symbol, .hljs-bullet               { color: var(--p3-text); }
+.hljs-title, .hljs-section, .hljs-selector-class, .hljs-selector-id { color: var(--p1-text); }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-variable        { color: var(--p6-text); }
+.hljs-built_in, .hljs-type, .hljs-selector-pseudo, .hljs-deletion  { color: var(--p4-text); }

@@ -275,3 +275,21 @@
     display: none;
   }
 }
+
+/* Keyboard shortcuts */
+.shortcuts {
+  margin-top: auto;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  line-height: 2;
+  color: var(--muted);
+}
+.shortcuts kbd {
+  font-family: var(--mono);
+  font-size: 10px;
+  background: var(--surf2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 1px 5px;
+}

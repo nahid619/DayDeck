@@ -7,6 +7,10 @@ A personal study platform for structured learning. Browse day-by-day roadmaps, S
 ## What It Does
 
 - **Viewer** — A three-panel layout (sidebar / content / detail) lets you browse any plan card by card, with Prev/Next navigation, deep-linkable URLs, and a live filter/search inside each plan.
+- **Study tools** — Mark cards complete, bookmark them, flag them for review and write notes. Progress shows on every plan, and "Continue studying" returns to the last card. All of it is saved in the visitor's own browser (`localStorage`), so there is no login, and it does not sync between devices. Cards are tracked by database id: edits and backup restores keep progress, `npm run migrate` does not.
+- **Search** — `Ctrl+K` searches every card in every plan. The sidebar filters the open plan by text, status, effort, type or difficulty.
+- **Markdown and code** — Card text supports `**bold**`, `*italic*`, `` `code` ``, links, headings, lists, quotes, `> [!NOTE]` callouts, tables and ``` fences. Code is colored and has a Copy button.
+- **Keyboard** — `←` `→` change card, `C` complete, `B` bookmark, `R` review later, `N` note, `/` filter.
 - **Multiple card types** — Day-by-day roadmaps, Salesforce user stories with acceptance criteria, and rich reference guides (SLDS, API docs, tech concepts).
 - **Admin panel** — Create, edit, reorder, and delete plans, phases, and cards through a protected dashboard. No rebuild needed — changes go live immediately.
 - **Migration script** — Seed the database from your own HTML source files in one command.

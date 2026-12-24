@@ -5,14 +5,18 @@
 import { useState, useEffect, useRef } from "react";
 import { CARD_TYPES }                  from "@/lib/cardSchema";
 import { getPhaseColor }               from "./DetailPanel";
+import useStudy                        from "@/hooks/useStudy";
+import { ProgressBar }                 from "./StudyBar";
 import styles                          from "./Sidebar.module.css";
 
 export default function Sidebar({
-  plan, phases, cards, flatCards,
+  plan, phases, cards,
   selectedCard, onSelect,
   search, onSearch, filteredCards,
+  filters, onFilter, onClearFilters, filterOptions, searchRef,
   isOpen, onClose,
 }) {
+  const study = useStudy();
   const [openPhases, setOpenPhases] = useState(() =>
     Object.fromEntries(phases.map(p => [p.phaseId, true]))
   );
@@ -48,7 +52,8 @@ export default function Sidebar({
     cardsByPhase[key].push(c);
   });
 
-  const isSearching = !!(search.trim() && filteredCards);
+  const isSearching = !!filteredCards;
+  const isDone      = (card) => !!study.done[card._id];
 
   return (
     <aside className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ""}`} ref={containerRef}>
@@ -56,6 +61,9 @@ export default function Sidebar({
         <span className={styles.searchIcon}>⌕</span>
         <input
           type="text"
+          ref={searchRef}
+          aria-label="Filter this plan"
+          onKeyDown={e => { if (e.key === "Escape") { onSearch(""); e.currentTarget.blur(); } }}
           className={styles.searchInput}
           placeholder="Filter this plan…"
           value={search}
@@ -69,16 +77,47 @@ export default function Sidebar({
       </div>
 
       <div className={styles.planLabel}>{plan.title}</div>
+      <div className={styles.progressRow}>
+        <ProgressBar done={cards.filter(isDone).length} total={cards.length} />
+      </div>
+
+      <div className={styles.filters}>
+        {STATUS_FILTERS.map(({ value, label }) => (
+          <button
+            key={value}
+            className={`${styles.pill} ${filters.status === value ? styles.pillOn : ""}`}
+            aria-pressed={filters.status === value}
+            onClick={() => onFilter("status", filters.status === value ? "" : value)}
+          >{label}</button>
+        ))}
+        {filterOptions.map(({ key, label, values }) => (
+          <select
+            key={key}
+            className={`${styles.pill} ${filters[key] ? styles.pillOn : ""}`}
+            value={filters[key] || ""}
+            onChange={e => onFilter(key, e.target.value)}
+            aria-label={label}
+          >
+            <option value="">{label}</option>
+            {values.map(v => <option key={v} value={v}>{v}</option>)}
+          </select>
+        ))}
+      </div>
 
       {isSearching ? (
         <div className={styles.searchResults}>
+          <div className={styles.resultCount}>
+            {filteredCards.length} of {cards.length} cards
+            <button className={styles.clearAll} onClick={onClearFilters}>Show all</button>
+          </div>
           {filteredCards.length === 0 ? (
-            <div className={styles.noResults}>No results for "{search}"</div>
+            <div className={styles.noResults}>{search.trim() ? `No results for "${search}"` : "No cards match this filter"}</div>
           ) : (
             filteredCards.map(card => (
               <CardLink
                 key={card._id}
                 card={card}
+                study={study}
                 cardType={plan.cardType}
                 isActive={selectedCard?._id === card._id}
                 activeRef={selectedCard?._id === card._id ? activeRef : null}
@@ -107,7 +146,7 @@ export default function Sidebar({
                   className={styles.phaseCount}
                   style={{ background: pc.bg, border: `1px solid ${pc.border}`, color: pc.text }}
                 >
-                  {phaseCards.length}
+                  {phaseCards.some(isDone) ? `${phaseCards.filter(isDone).length}/${phaseCards.length}` : phaseCards.length}
                 </span>
               </button>
 
@@ -117,6 +156,7 @@ export default function Sidebar({
                     <CardLink
                       key={card._id}
                       card={card}
+                      study={study}
                       cardType={plan.cardType}
                       isActive={selectedCard?._id === card._id}
                       activeRef={selectedCard?._id === card._id ? activeRef : null}
@@ -134,7 +174,14 @@ export default function Sidebar({
   );
 }
 
-function CardLink({ card, cardType, isActive, activeRef, activeColor, onClick }) {
+const STATUS_FILTERS = [
+  { value: "todo",   label: "To do" },
+  { value: "star",   label: "★ Bookmarked" },
+  { value: "review", label: "↻ Review" },
+  { value: "notes",  label: "✎ Notes" },
+];
+
+function CardLink({ card, study, cardType, isActive, activeRef, activeColor, onClick }) {
   const effortDotClass = {
     light:  styles.dotLight,
     normal: styles.dotNormal,
@@ -158,6 +205,12 @@ function CardLink({ card, cardType, isActive, activeRef, activeColor, onClick })
         {typeof card.topic === "string" ? card.topic
           : typeof card.title === "string" ? card.title
           : "Untitled"}
+      </span>
+      <span className={styles.marks}>
+        {study.notes[card._id]  && <span title="Has a note">✎</span>}
+        {study.review[card._id] && <span title="Review later">↻</span>}
+        {study.star[card._id]   && <span title="Bookmarked">★</span>}
+        {study.done[card._id]   && <span title="Completed">✓</span>}
       </span>
       {cardType === CARD_TYPES.DAY_PLAN && (
         <span className={`${styles.dot} ${effortDotClass}`} />

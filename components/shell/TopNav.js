@@ -5,6 +5,7 @@ import { useRef, useState, useEffect, useLayoutEffect, useTransition } from "rea
 import { useRouter }                                   from "next/navigation";
 import Link                                            from "next/link";
 import useTheme                                        from "@/hooks/useTheme";
+import SearchPalette                                   from "./SearchPalette";
 import styles from "./TopNav.module.css";
 
 // Tab labels usually start with the emoji already; don't show it twice
@@ -97,6 +98,7 @@ export default function TopNav({ allPlans, currentSlug }) {
           </Link>
 
           <div className={styles.r1Right}>
+            <SearchPalette />
             <span className={`${styles.badge} ${styles.badgeGreen}`}>
               {allPlans.length} Plans
             </span>
