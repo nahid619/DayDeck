@@ -14,6 +14,7 @@ import { readFileSync, readdirSync, existsSync } from "fs";
 import { join, basename } from "path";
 import { MongoClient } from "mongodb";
 import { CARD_TYPES } from "../lib/cardSchema.js";
+import { createIndexes } from "../lib/indexes.js";
 
 // ─────────────────────────────────────────────────────────
 // PLAN REGISTRY — lives here because it is only ever used
@@ -747,13 +748,7 @@ async function main() {
 
     // Create indexes for fast lookups
     console.log("\n🔍  Creating indexes …");
-    await db.collection("plans").createIndex({ slug:     1 }, { unique: true });
-    await db.collection("plans").createIndex({ order:    1 });
-    await db.collection("phases").createIndex({ planId:  1, order: 1 });
-    await db.collection("phases").createIndex({ planSlug:1, phaseId: 1 });
-    await db.collection("cards").createIndex({ planId:   1, order: 1 });
-    await db.collection("cards").createIndex({ planSlug: 1, phase: 1 });
-    await db.collection("cards").createIndex({ planSlug: 1, cardType: 1 });
+    await createIndexes(db);
     console.log("    ✓ indexes created");
 
     console.log("\n✅  Migration complete!\n");

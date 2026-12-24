@@ -92,7 +92,7 @@ export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPl
     setError("");
     const updated = await mutate(`/api/plans/${formData._id}`, "PUT", formData);
     if (!updated) { setError(lastError.current || "Failed to update plan"); return; }
-    setPlans(prev => prev.map(p => p._id === updated._id ? updated : p));
+    setPlans(prev => prev.map(p => p._id === updated._id ? { ...p, ...updated } : p));
     if (selectedPlan?._id === updated._id) onSelectPlan(updated);
     setModal(null);
     onToast(`Plan "${updated.title}" updated`);

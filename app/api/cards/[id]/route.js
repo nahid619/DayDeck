@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { getDb }                                        from "@/lib/mongodb";
 import { ok, fail, notFound, toObjectId, parseBody,
-         requireAuth, handleError }                     from "@/lib/apiHelpers";
+         requireAuth, handleError, refreshSite }        from "@/lib/apiHelpers";
 import { validateCardChanges }                          from "@/lib/validate";
 
 // GET /api/cards/[id]
@@ -55,6 +55,7 @@ export async function PUT(request, { params }) {
     );
 
     if (!result) return notFound("Card");
+    refreshSite();
     return ok(result);
   } catch (e) {
     return handleError(e);
@@ -72,16 +73,10 @@ export async function DELETE(request, { params }) {
     if (!oid) return fail("Invalid id");
 
     const db   = await getDb();
-    const card = await db.collection("cards").findOne({ _id: oid });
-    if (!card) return notFound("Card");
+    const { deletedCount } = await db.collection("cards").deleteOne({ _id: oid });
+    if (!deletedCount) return notFound("Card");
 
-    await db.collection("cards").deleteOne({ _id: oid });
-
-    // Decrement totalCards on the parent plan
-    await db
-      .collection("plans")
-      .updateOne({ slug: card.planSlug }, { $inc: { totalCards: -1 } });
-
+    refreshSite();
     return ok({ deleted: true });
   } catch (e) {
     return handleError(e);

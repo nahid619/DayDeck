@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { getDb, withTransaction }                       from "@/lib/mongodb";
 import { ok, fail, notFound, toObjectId, parseBody,
-         requireAuth, handleError, HttpError }          from "@/lib/apiHelpers";
+         requireAuth, handleError, HttpError, refreshSite } from "@/lib/apiHelpers";
 import { validatePhaseChanges }                         from "@/lib/validate";
 
 // GET /api/phases/[id]
@@ -50,6 +50,7 @@ export async function PUT(request, { params }) {
     );
 
     if (!result) return notFound("Phase");
+    refreshSite();
     return ok(result);
   } catch (e) {
     return handleError(e);
@@ -77,14 +78,10 @@ export async function DELETE(request, { params }) {
 
       await db.collection("phases").deleteOne({ _id: oid }, { session });
 
-      await db.collection("plans").updateOne(
-        { slug: phase.planSlug },
-        { $inc: { totalPhases: -1, totalCards: -deletedCount } },
-        { session }
-      );
       return deletedCount;
     });
 
+    refreshSite();
     return ok({ deleted: true, cardsDeleted });
   } catch (e) {
     return handleError(e);

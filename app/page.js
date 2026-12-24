@@ -1,5 +1,6 @@
 // app/page.js
-export const dynamic = "force-dynamic";
+// Cached; every admin write refreshes it (see refreshSite in lib/apiHelpers.js)
+export const revalidate = 300;
 
 import { getPlans } from "@/lib/data";
 import { redirect } from "next/navigation";

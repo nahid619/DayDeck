@@ -2,24 +2,20 @@
 // components/plan/DetailPanel.js
 // Right-side contextual panel — shows plan overview + selected card details.
 
-import { CARD_TYPES } from "@/lib/cardSchema";
+import { CARD_TYPES, CARD_TYPE_LABELS } from "@/lib/cardSchema";
 import { safeUrl }    from "@/lib/safeUrl";
 import styles         from "./DetailPanel.module.css";
 
-// Phase color palette — cycles every 8 phases
-const PHASE_COLORS = [
-  { accent: "#3b82f6", bg: "rgba(59,130,246,0.12)",  border: "rgba(59,130,246,0.30)",  text: "#93c5fd"  },
-  { accent: "#10b981", bg: "rgba(16,185,129,0.12)",  border: "rgba(16,185,129,0.30)",  text: "#6ee7b7"  },
-  { accent: "#f59e0b", bg: "rgba(245,158,11,0.12)",  border: "rgba(245,158,11,0.30)",  text: "#fcd34d"  },
-  { accent: "#ec4899", bg: "rgba(236,72,153,0.12)",  border: "rgba(236,72,153,0.30)",  text: "#f9a8d4"  },
-  { accent: "#a78bfa", bg: "rgba(167,139,250,0.12)", border: "rgba(167,139,250,0.30)", text: "#c4b5fd"  },
-  { accent: "#22d3ee", bg: "rgba(34,211,238,0.12)",  border: "rgba(34,211,238,0.30)",  text: "#a5f3fc"  },
-  { accent: "#fb923c", bg: "rgba(251,146,60,0.12)",  border: "rgba(251,146,60,0.30)",  text: "#fdba74"  },
-  { accent: "#34d399", bg: "rgba(52,211,153,0.12)",  border: "rgba(52,211,153,0.30)",  text: "#a7f3d0"  },
-];
-
+/** Phase colors cycle every 8 phases. The values live in styles/theme.css, which
+    has a readable set for dark mode and another for light mode. */
 export function getPhaseColor(phaseIndex) {
-  return PHASE_COLORS[phaseIndex % PHASE_COLORS.length];
+  const n = (phaseIndex % 8) + 1;
+  return {
+    accent: `var(--p${n}-accent)`,
+    bg:     `var(--p${n}-bg)`,
+    border: `var(--p${n}-border)`,
+    text:   `var(--p${n}-text)`,
+  };
 }
 
 export default function DetailPanel({ plan, phases, cards, selectedCard }) {
@@ -31,12 +27,6 @@ export default function DetailPanel({ plan, phases, cards, selectedCard }) {
   const phaseInfo   = phaseIndex >= 0 ? phases[phaseIndex] : null;
   const phaseColor  = phaseIndex >= 0 ? getPhaseColor(phaseIndex) : null;
 
-  // Card type label
-  const cardTypeLabel =
-    plan.cardType === CARD_TYPES.DAY_PLAN  ? "Study Plan" :
-    plan.cardType === CARD_TYPES.STORIES   ? "User Stories" :
-    "Reference";
-
   return (
     <aside className={styles.panel}>
 
@@ -44,7 +34,7 @@ export default function DetailPanel({ plan, phases, cards, selectedCard }) {
       <div className={styles.planCard}>
         <div className={styles.planEmoji}>{plan.emoji || "📚"}</div>
         <div className={styles.planTitle}>{plan.fullTitle || plan.title}</div>
-        <div className={styles.planMeta}>{cardTypeLabel}</div>
+        <div className={styles.planMeta}>{CARD_TYPE_LABELS[plan.cardType] || plan.cardType}</div>
 
         <div className={styles.statsRow}>
           <StatChip value={totalCards}  label="Cards"  />
@@ -221,7 +211,7 @@ function MetaBadge({ label, value }) {
   );
 }
 
-function SourceItem({ source }) {
+export function SourceItem({ source }) {
   const typeMap = {
     trail: { icon: "T", bg: "var(--res-trail-bg)", color: "var(--res-trail-text)" },
     tool:  { icon: "⚙", bg: "var(--res-tool-bg)",  color: "var(--res-tool-text)"  },

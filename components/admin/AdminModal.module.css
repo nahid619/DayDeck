@@ -37,7 +37,7 @@
 .cancelBtn:hover { color:var(--text);border-color:var(--border2); }
 .confirmBtn {
   padding:8px 20px;background:var(--accent);border:none;
-  border-radius:var(--radius);color:#0C0E1A;font-size:13px;
+  border-radius:var(--radius);color:var(--on-accent);font-size:13px;
   font-family:var(--font);font-weight:700;transition:opacity .15s;
 }
 .confirmBtn:hover:not(:disabled) { opacity:.88; }

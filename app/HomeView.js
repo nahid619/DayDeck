@@ -1,37 +1,16 @@
 "use client";
 // app/HomeView.js
 
-import { useState, useEffect } from "react";
+import { useState }            from "react";
 import { useRouter }           from "next/navigation";
-import { CARD_TYPES }          from "@/lib/cardSchema";
+import { CARD_TYPE_LABELS }    from "@/lib/cardSchema";
+import useTheme                from "@/hooks/useTheme";
 import styles                  from "./home.module.css";
-
-const TYPE_LABEL = {
-  [CARD_TYPES.DAY_PLAN]:  "Study Plan",
-  [CARD_TYPES.STORIES]:   "User Stories",
-  [CARD_TYPES.REFERENCE]: "Reference",
-};
 
 export default function HomeView({ plans }) {
   const router = useRouter();
-  const [theme,      setTheme]      = useState("dark");
+  const { theme, toggleTheme }      = useTheme();
   const [navigating, setNavigating] = useState(false);
-
-  // Sync theme from localStorage on mount
-  useEffect(() => {
-    const saved = localStorage.getItem("daydeck-theme") || "dark";
-    setTheme(saved);
-    document.documentElement.setAttribute("data-theme", saved);
-  }, []);
-
-  function toggleTheme() {
-    setTheme(prev => {
-      const next = prev === "dark" ? "light" : "dark";
-      localStorage.setItem("daydeck-theme", next);
-      document.documentElement.setAttribute("data-theme", next);
-      return next;
-    });
-  }
 
   const totalCards = plans.reduce((sum, p) => sum + (p.totalCards || 0), 0);
 
@@ -96,7 +75,7 @@ export default function HomeView({ plans }) {
 }
 
 function PlanCard({ plan, index, onClick }) {
-  const label = TYPE_LABEL[plan.cardType] || plan.cardType;
+  const label = CARD_TYPE_LABELS[plan.cardType] || plan.cardType;
   const color = plan.color || "var(--accent)";
 
   return (

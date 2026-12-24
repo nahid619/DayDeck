@@ -2,7 +2,7 @@
 export const dynamic = "force-dynamic";
 
 import { getDb }                               from "@/lib/mongodb";
-import { ok, fail, handleError, parseBody, requireAuth } from "@/lib/apiHelpers";
+import { ok, fail, handleError, parseBody, requireAuth, refreshSite } from "@/lib/apiHelpers";
 import { validateNewCard }                     from "@/lib/validate";
 
 // GET /api/cards?planSlug=apex-30day[&phase=w1]
@@ -75,11 +75,7 @@ export async function POST(request) {
 
     const result = await db.collection("cards").insertOne(doc);
 
-    // Keep totalCards on the plan in sync
-    await db
-      .collection("plans")
-      .updateOne({ slug: planSlug }, { $inc: { totalCards: 1 } });
-
+    refreshSite();
     return ok({ ...doc, _id: result.insertedId }, 201);
   } catch (e) {
     return handleError(e);

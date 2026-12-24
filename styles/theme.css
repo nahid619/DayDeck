@@ -33,6 +33,7 @@
   --green:   #34d399;
   --orange:  #fb923c;
   --pink:    #f472b6;
+  --on-accent: #0C0E1A; /* text on an accent-colored button */
 
   /* Typography */
   --font:      'Outfit', sans-serif;
@@ -144,7 +145,13 @@
   --text:           #1a1612;
   --text-secondary: #4a4540;
   --muted:          #4a4540;
-  --muted2:         #9a9088;
+  --muted2:         #756c64;
+
+  /* Accents — darker than in dark mode, so they stay readable as text */
+  --accent:    #007a62;
+  --accent2:   #c53030;
+  --purple:    #6d28d9;
+  --on-accent: #ffffff;
 
   /* Phase colors — light versions */
   --p1-bg:    rgba(59, 130, 246, 0.08);

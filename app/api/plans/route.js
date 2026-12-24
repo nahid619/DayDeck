@@ -2,36 +2,17 @@
 export const dynamic = "force-dynamic";
 
 import { getDb }                               from "@/lib/mongodb";
-import { ok, fail, handleError, parseBody, requireAuth } from "@/lib/apiHelpers";
+import { ok, fail, handleError, parseBody, requireAuth, refreshSite } from "@/lib/apiHelpers";
+import { getPlans }                            from "@/lib/data";
 import { validateNewPlan }                     from "@/lib/validate";
 
-// GET /api/plans — return all plans sorted by order
-// Counters (totalCards, totalPhases) are computed live from the DB
-// so they can never drift, even if $inc operations are missed.
+// GET /api/plans — all plans in display order, with live card and phase counts
 export async function GET(request) {
   const authError = await requireAuth(request);
   if (authError) return authError;
 
   try {
-    const db    = await getDb();
-    const plans = await db
-      .collection("plans")
-      .find({})
-      .sort({ order: 1 })
-      .toArray();
-
-    // Compute accurate counts in parallel for all plans
-    const plansWithCounts = await Promise.all(
-      plans.map(async (plan) => {
-        const [totalCards, totalPhases] = await Promise.all([
-          db.collection("cards").countDocuments({ planSlug: plan.slug }),
-          db.collection("phases").countDocuments({ planSlug: plan.slug }),
-        ]);
-        return { ...plan, totalCards, totalPhases };
-      })
-    );
-
-    return ok(plansWithCounts);
+    return ok(await getPlans());
   } catch (e) {
     return handleError(e);
   }
@@ -70,14 +51,13 @@ export async function POST(request) {
       emoji:     plan.emoji     || "📚",
       color:     plan.color     || "#60A5FA",
       tabLabel:  plan.tabLabel  || plan.title,
-      heroStats:   [],
-      totalCards:  0,
-      totalPhases: 0,
+      heroStats: [],
       order,
       createdAt: new Date(),
     };
 
     const result = await db.collection("plans").insertOne(doc);
+    refreshSite();
     return ok({ ...doc, _id: result.insertedId }, 201);
   } catch (e) {
     return handleError(e);

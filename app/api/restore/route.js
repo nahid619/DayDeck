@@ -5,7 +5,7 @@ export const maxDuration = 60;
 import { gunzipSync }                                  from "zlib";
 import { BSON, ObjectId }                              from "mongodb";
 import { withTransaction }                             from "@/lib/mongodb";
-import { ok, handleError, requireAuth, HttpError }     from "@/lib/apiHelpers";
+import { ok, handleError, requireAuth, HttpError, refreshSite } from "@/lib/apiHelpers";
 import { CARD_TYPES }                                  from "@/lib/cardSchema";
 
 const COLLECTIONS = ["plans", "phases", "cards"];
@@ -61,6 +61,7 @@ export async function POST(request) {
       }
     }, { strict: true });
 
+    refreshSite();
     return ok(backup.counts);
   } catch (e) {
     return handleError(e);

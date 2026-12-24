@@ -3,9 +3,10 @@
 
 import { CARD_TYPES } from "@/lib/cardSchema";
 import { safeUrl }    from "@/lib/safeUrl";
+import { SourceItem } from "./DetailPanel";
 import styles         from "./DayContent.module.css";
 
-export default function DayContent({ plan, card, onNavigate, hasPrev, hasNext }) {
+export default function DayContent({ plan, phase, card, onNavigate, hasPrev, hasNext }) {
   if (!card) {
     const emptyLabel =
       plan.cardType === CARD_TYPES.STORIES   ? "Pick a story from the sidebar to begin" :
@@ -47,6 +48,7 @@ export default function DayContent({ plan, card, onNavigate, hasPrev, hasNext })
       </div>
 
       <div className={styles.contentBody} key={card?._id}>
+        <PhaseInfo phase={phase} />
         {/* Color accent bar — full width, outside padding */}
         {card?.color && (
           <div className={styles.colorBar} style={{ background: card.color }} />
@@ -57,6 +59,23 @@ export default function DayContent({ plan, card, onNavigate, hasPrev, hasNext })
         {plan.cardType === CARD_TYPES.FLEX       && <FlexCard      card={card} />}
       </div>
     </main>
+  );
+}
+
+/* Phase goal and resources for phones and tablets, where the right-hand
+   DetailPanel that normally shows them is hidden. */
+function PhaseInfo({ phase }) {
+  const resources = phase?.resources || [];
+  if (!phase?.weekGoal && !resources.length) return null;
+
+  return (
+    <details className={styles.phaseInfo}>
+      <summary className={styles.phaseSummary}>{phase.label} — goal &amp; resources</summary>
+      <div className={styles.phaseBody}>
+        {phase.weekGoal && <p>{phase.weekGoal}</p>}
+        {resources.map((r, i) => <SourceItem key={i} source={r} />)}
+      </div>
+    </details>
   );
 }
 
@@ -213,6 +232,13 @@ function ReferenceCard({ card }) {
                 <code style={{fontSize:"0.85em",whiteSpace:"pre-wrap"}}>{String(c)}</code>
               </div>
             ))}
+          </div>
+        </Section>
+      )}
+      {card.projects?.length > 0 && (
+        <Section label="Project ideas">
+          <div className={styles.topicsList}>
+            {card.projects.map((p, i) => <ConceptItem key={i} item={p} />)}
           </div>
         </Section>
       )}

@@ -3,17 +3,13 @@
 // Fixes: auto-select first card (#23), URL persistence (#24), expanded search (#4).
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { useRouter, useSearchParams }            from "next/navigation";
-import { CARD_TYPES }                            from "@/lib/cardSchema";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Sidebar      from "./Sidebar";
 import DayContent   from "./DayContent";
 import DetailPanel  from "./DetailPanel";
 import styles       from "./PlanView.module.css";
 
-export default function PlanView({ plan, phases, cards, initialCardId }) {
-  const router       = useRouter();
-  const searchParams = useSearchParams();
+export default function PlanView({ plan, phases, cards }) {
   const [selectedCard,  setSelectedCard]  = useState(null);
   const [search,        setSearch]        = useState("");
   const [sidebarOpen,   setSidebarOpen]   = useState(false);
@@ -31,26 +27,25 @@ export default function PlanView({ plan, phases, cards, initialCardId }) {
     });
   }, [cards, phases]);
 
-  // Auto-select: initialCardId from URL → or first card (#23, #24)
+  // Auto-select: ?card=… from the URL → or first card (#23, #24).
+  // Read here rather than on the server, so the page itself can be cached.
   useEffect(() => {
     if (didInit.current) return;
     didInit.current = true;
     if (!flatCards.length) return;
 
-    const target = initialCardId
-      ? flatCards.find(c => c._id === initialCardId)
-      : flatCards[0];
+    const id = new URLSearchParams(window.location.search).get("card");
+    setSelectedCard(flatCards.find(c => c._id === id) || flatCards[0]);
+  }, [flatCards]);
 
-    if (target) setSelectedCard(target);
-  }, [flatCards, initialCardId]);
-
-  // Persist selected card id in URL without full navigation (#24)
+  // Keep the selected card in the URL (#24). All cards are already loaded, so this
+  // must not go through the router — that would download the whole plan again.
   function selectCard(card) {
     setSelectedCard(card);
     if (card) {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(window.location.search);
       params.set("card", card._id);
-      router.replace(`/plan/${plan.slug}?${params.toString()}`, { scroll: false });
+      window.history.replaceState(null, "", `?${params}`);
     }
   }
 
@@ -113,6 +108,7 @@ export default function PlanView({ plan, phases, cards, initialCardId }) {
       <ErrorBoundary>
         <DayContent
           plan={plan}
+          phase={phases.find(p => p.phaseId === selectedCard?.phase)}
           card={selectedCard}
           onNavigate={navigate}
           hasPrev={selectedIdx > 0}

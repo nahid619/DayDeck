@@ -278,6 +278,8 @@ Between 768px and 1200px the sidebar and detail panel widths shrink proportional
 4. Set `NEXTAUTH_URL` to your production URL (e.g. `https://daydeck.vercel.app`)
 5. Deploy — Vercel detects Next.js automatically
 
+> **Caching:** public pages are served from Vercel's cache and refreshed on every admin edit. Changes made outside the admin panel (Atlas, `npm run migrate`) appear within about 5 minutes. The home page is built during deployment, so the build needs to reach MongoDB.
+
 > The MongoDB Atlas connection string must allow connections from Vercel's IP range. In Atlas, go to **Network Access** and add `0.0.0.0/0` (allow from anywhere) or add Vercel's IP list specifically.
 
 ---
@@ -285,5 +287,4 @@ Between 768px and 1200px the sidebar and detail panel widths shrink proportional
 ## Known Limitations
 
 - **Single admin user** — credentials are stored as environment variables. Multi-user auth is not supported.
-- **Denormalized card/phase counters** — `totalCards` and `totalPhases` on each plan are updated separately when a card or phase is created or a card is deleted, and can drift if the server crashes mid-request. They are cosmetic only and do not affect data integrity.
 - **Migration is destructive** — re-running `npm run migrate` drops and recreates all three MongoDB collections. Any admin panel edits will be lost.

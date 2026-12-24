@@ -34,7 +34,7 @@
   height: 44px;
   border-radius: 50%;
   background: var(--accent);
-  color: #0c0e1a;
+  color: var(--on-accent);
   border: none;
   font-size: 18px;
   font-weight: 700;

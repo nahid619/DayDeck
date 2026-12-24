@@ -2,37 +2,24 @@
 // components/shell/TopNav.js
 
 import { useRef, useState, useEffect, useLayoutEffect, useTransition } from "react";
-import { useRouter, usePathname }                      from "next/navigation";
+import { useRouter }                                   from "next/navigation";
 import Link                                            from "next/link";
+import useTheme                                        from "@/hooks/useTheme";
 import styles from "./TopNav.module.css";
+
+// Tab labels usually start with the emoji already; don't show it twice
+const showEmoji = (plan) => plan?.emoji && !(plan.tabLabel || "").startsWith(plan.emoji);
 
 export default function TopNav({ allPlans, currentSlug }) {
   const router          = useRouter();
-  const pathname        = usePathname();
   const trackRef        = useRef(null);
   const viewportRef     = useRef(null);
   const [offset, setOffset]         = useState(0);
   const [canScrollLeft,  setCsl]    = useState(false);
   const [canScrollRight, setCsr]    = useState(false);
-  const [theme,  setTheme]          = useState("dark");
+  const { theme, toggleTheme }      = useTheme();
   const [isPending, startTransition] = useTransition();
   const [menuOpen,  setMenuOpen]    = useState(false);
-
-  // ── Theme: read from localStorage on mount, persist on change
-  useEffect(() => {
-    const saved = localStorage.getItem("daydeck-theme") || "dark";
-    setTheme(saved);
-    document.documentElement.setAttribute("data-theme", saved);
-  }, []);
-
-  function toggleTheme() {
-    setTheme(t => {
-      const next = t === "dark" ? "light" : "dark";
-      localStorage.setItem("daydeck-theme", next);
-      document.documentElement.setAttribute("data-theme", next);
-      return next;
-    });
-  }
 
   // ── Scroll active tab into view on slug change
   useEffect(() => {
@@ -160,7 +147,7 @@ export default function TopNav({ allPlans, currentSlug }) {
           {/* Mobile: current plan label + hamburger */}
           <div className={styles.tabsMobile}>
             <span className={styles.currentLabel}>
-              {currentPlan?.emoji && <span>{currentPlan.emoji}</span>}
+              {showEmoji(currentPlan) && <span>{currentPlan.emoji}</span>}
               {currentPlan?.tabLabel || currentPlan?.title || "Plans"}
             </span>
             <button
@@ -186,7 +173,7 @@ export default function TopNav({ allPlans, currentSlug }) {
                   className={`${styles.menuItem} ${plan.slug === currentSlug ? styles.menuItemActive : ""}`}
                   onClick={() => handleTabClick(plan.slug)}
                 >
-                  {plan.emoji && <span className={styles.menuEmoji}>{plan.emoji}</span>}
+                  {showEmoji(plan) && <span className={styles.menuEmoji}>{plan.emoji}</span>}
                   <span className={styles.menuLabel}>{plan.tabLabel || plan.title}</span>
                   {plan.slug === currentSlug && <span className={styles.menuCheck}>✓</span>}
                 </button>

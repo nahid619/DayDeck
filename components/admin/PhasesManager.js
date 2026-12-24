@@ -21,7 +21,7 @@ function autoPhaseId(label, phases) {
   return id;
 }
 
-export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPlanUpdated, onToast }) {
+export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onCountsChanged, onToast }) {
   const { data: phases, loading, refetch } = useFetch(`/api/phases?planSlug=${plan.slug}`);
   const { mutate, loading: saving, lastError } = useMutation();
   const [modal,       setModal]       = useState(null);
@@ -113,7 +113,7 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
     setDeleteError("");
     const res = await mutate(`/api/phases/${formData._id}`, "DELETE");
     if (!res) { setDeleteError(lastError.current || "Failed to delete phase — try again"); return; }
-    refetch();
+    refetch(); onCountsChanged();
     if (selectedPhase?._id === formData._id) onSelectPhase(null);
     setModal(null);
     onToast(`Phase "${formData.label}" deleted`, "error");
@@ -144,6 +144,7 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onPl
         {plan.cardType === "day-plan"  && "Phases = Weeks / Modules · drag to reorder"}
         {plan.cardType === "stories"   && "Phases = Parts / Sections · drag to reorder"}
         {plan.cardType === "reference" && "Phases = Chapters / Modules · drag to reorder"}
+        {plan.cardType === "flex"      && "Phases = Groups / Sets of cards · drag to reorder"}
       </div>
 
       <div className={styles.list}>

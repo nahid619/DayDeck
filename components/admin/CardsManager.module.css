@@ -13,7 +13,7 @@
 .cardCount { font-size:10px;color:var(--muted);font-family:var(--mono); }
 .addBtn {
   padding:6px 14px;background:var(--accent);border:none;
-  border-radius:var(--radius-sm);color:#0C0E1A;font-size:12px;font-weight:700;
+  border-radius:var(--radius-sm);color:var(--on-accent);font-size:12px;font-weight:700;
   font-family:var(--font);transition:opacity .15s;white-space:nowrap;flex-shrink:0;
 }
 .addBtn:hover { opacity:.88; }
@@ -41,9 +41,9 @@
   letter-spacing:.6px;padding:1px 7px;border-radius:10px;font-family:var(--mono);
   align-self:flex-start;
 }
-.effort_light  { background:rgba(0,212,170,.1); color:var(--accent); }
-.effort_normal { background:rgba(255,209,102,.1);color:var(--yellow); }
-.effort_heavy  { background:rgba(255,107,107,.1);color:var(--accent2); }
+.effort_light  { background:var(--effort-light-bg); color:var(--effort-light-text); }
+.effort_normal { background:var(--effort-normal-bg);color:var(--effort-normal-text); }
+.effort_heavy  { background:var(--effort-heavy-bg);color:var(--effort-heavy-text); }
 .sectionBadge {
   font-size:10px;color:var(--muted);font-family:var(--mono);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;

@@ -11,7 +11,7 @@ import AdminModal  from "./AdminModal";
 import SmartPaste  from "./SmartPaste";
 import styles      from "./CardsManager.module.css";
 
-export default function CardsManager({ plan, phase, onToast }) {
+export default function CardsManager({ plan, phase, onCountsChanged, onToast }) {
   const url = `/api/cards?planSlug=${encodeURIComponent(plan.slug)}&phase=${encodeURIComponent(phase.phaseId)}`;
   const { data: cards, loading, refetch } = useFetch(url);
   const { mutate, loading: saving, lastError } = useMutation();
@@ -95,7 +95,7 @@ export default function CardsManager({ plan, phase, onToast }) {
     setError("");
     const result = await mutate("/api/cards", "POST", cleanFlexLinkSections(formData));
     if (!result) { setError(lastError.current || "Failed to create card"); return; }
-    refetch(); setModal(null);
+    refetch(); onCountsChanged(); setModal(null);
     onToast("Card created");
   }
 
@@ -123,7 +123,7 @@ export default function CardsManager({ plan, phase, onToast }) {
     setDeleteError("");
     const res = await mutate(`/api/cards/${formData._id}`, "DELETE");
     if (!res) { setDeleteError(lastError.current || "Failed to delete card — try again"); return; }
-    refetch(); setModal(null);
+    refetch(); onCountsChanged(); setModal(null);
     onToast("Card deleted", "error");
   }
 

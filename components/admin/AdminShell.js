@@ -25,12 +25,17 @@ export default function AdminShell({ initialPlans }) {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
   }, []);
 
-  // After a restore every id and count may differ, so start again from the server
+  // Reload plans so their card counts match the database
+  const refreshPlans = useCallback(async () => {
+    const res = await fetch("/api/plans").catch(() => null);
+    if (res?.ok) setPlans((await res.json()).data);
+    return !!res?.ok;
+  }, []);
+
+  // After a restore every id may differ, so start again from the server
   async function handleRestored() {
     setSelectedPlan(null); setSelectedPhase(null); setActiveTab("plans");
-    const res = await fetch("/api/plans");
-    if (!res.ok) { window.location.reload(); return; }
-    setPlans((await res.json()).data);
+    if (!(await refreshPlans())) window.location.reload();
   }
 
   function handleSelectPlan(plan) {
@@ -128,9 +133,7 @@ export default function AdminShell({ initialPlans }) {
               plan={selectedPlan}
               selectedPhase={selectedPhase}
               onSelectPhase={handleSelectPhase}
-              onPlanUpdated={updatedPlan =>
-                setPlans(prev => prev.map(p => p._id === updatedPlan._id ? updatedPlan : p))
-              }
+              onCountsChanged={refreshPlans}
               onToast={addToast}
             />
           ) : (
@@ -143,7 +146,7 @@ export default function AdminShell({ initialPlans }) {
 
         <div className={`${styles.panel} ${styles.panelCards} ${activeTab !== "cards" ? styles.panelHidden : ""}`}>
           {selectedPlan && selectedPhase ? (
-            <CardsManager plan={selectedPlan} phase={selectedPhase} onToast={addToast} />
+            <CardsManager plan={selectedPlan} phase={selectedPhase} onCountsChanged={refreshPlans} onToast={addToast} />
           ) : (
             <div className={styles.emptyPanel}>
               <span className={styles.emptyIcon}>{selectedPlan ? "←" : "←←"}</span>

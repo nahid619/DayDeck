@@ -12,7 +12,7 @@ export default function NotFound() {
       <h1 style={{fontSize:"18px", fontWeight:700, color:"var(--text)"}}>Plan not found</h1>
       <p style={{fontSize:"13px"}}>That study plan doesn't exist yet.</p>
       <Link href="/" style={{
-        padding:"8px 20px", background:"var(--accent)", color:"#0C0E1A",
+        padding:"8px 20px", background:"var(--accent)", color:"var(--on-accent)",
         borderRadius:"8px", fontSize:"13px", fontWeight:700
       }}>
         Go Home

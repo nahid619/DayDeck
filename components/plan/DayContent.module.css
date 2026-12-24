@@ -48,7 +48,7 @@
 .navBtn:disabled { opacity: 0.35; cursor: not-allowed; }
 .navBtnGo {
   background: var(--accent);
-  color: #0C0E1A;
+  color: var(--on-accent);
   border-color: var(--accent);
   font-weight: 700;
 }
@@ -129,9 +129,9 @@
   margin-bottom: 20px;
   font-family: var(--mono);
 }
-.effortLight  { background: rgba(0,212,170,0.1);   color: var(--accent);  }
-.effortNormal { background: rgba(255,209,102,0.1); color: var(--yellow);  }
-.effortHeavy  { background: rgba(255,107,107,0.1); color: var(--accent2); }
+.effortLight  { background: var(--effort-light-bg);  color: var(--effort-light-text);  }
+.effortNormal { background: var(--effort-normal-bg); color: var(--effort-normal-text); }
+.effortHeavy  { background: var(--effort-heavy-bg);  color: var(--effort-heavy-text);  }
 
 /* Section */
 .section {
@@ -361,4 +361,31 @@
   background: rgba(78,159,255,0.1);
   color: var(--blue);
   font-family: var(--mono);
+}
+
+/* Phase goal & resources — only where DetailPanel is hidden (same breakpoint) */
+.phaseInfo { display: none; }
+@media (max-width: 1024px) {
+  .phaseInfo {
+    display: block;
+    margin-bottom: 20px;
+    background: var(--surf);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+  }
+}
+.phaseSummary {
+  padding: 12px 14px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.phaseBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 14px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
 }

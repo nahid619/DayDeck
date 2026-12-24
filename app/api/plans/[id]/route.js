@@ -3,8 +3,14 @@ export const dynamic = "force-dynamic";
 
 import { getDb, withTransaction }                       from "@/lib/mongodb";
 import { ok, fail, notFound, toObjectId, parseBody,
-         requireAuth, handleError, HttpError }          from "@/lib/apiHelpers";
+         requireAuth, handleError, HttpError, refreshSite } from "@/lib/apiHelpers";
 import { validatePlanChanges }                          from "@/lib/validate";
+
+// Counts are worked out live in lib/data.js. Older plans still have stored ones,
+// which may be wrong, so never send those out.
+function withoutOldCounts({ totalCards, totalPhases, ...plan }) {
+  return plan;
+}
 
 // GET /api/plans/[id]
 export async function GET(request, { params }) {
@@ -23,7 +29,7 @@ export async function GET(request, { params }) {
     const db    = await getDb();
     const plan  = await db.collection("plans").findOne(query);
     if (!plan) return notFound("Plan");
-    return ok(plan);
+    return ok(withoutOldCounts(plan));
   } catch (e) {
     return handleError(e);
   }
@@ -69,7 +75,8 @@ export async function PUT(request, { params }) {
       );
     });
 
-    return ok(updated);
+    refreshSite();
+    return ok(withoutOldCounts(updated));
   } catch (e) {
     return handleError(e);
   }
@@ -96,6 +103,7 @@ export async function DELETE(request, { params }) {
       return plan.slug;
     });
 
+    refreshSite();
     return ok({ deleted: true, slug });
   } catch (e) {
     return handleError(e);
