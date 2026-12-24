@@ -1,9 +1,10 @@
 // app/api/phases/[id]/route.js
 export const dynamic = "force-dynamic";
 
-import { getDb }                                        from "@/lib/mongodb";
+import { getDb, withTransaction }                       from "@/lib/mongodb";
 import { ok, fail, notFound, toObjectId, parseBody,
-         requireAuth }                                  from "@/lib/apiHelpers";
+         requireAuth, handleError, HttpError }          from "@/lib/apiHelpers";
+import { validatePhaseChanges }                         from "@/lib/validate";
 
 // GET /api/phases/[id]
 export async function GET(request, { params }) {
@@ -20,7 +21,7 @@ export async function GET(request, { params }) {
     if (!phase) return notFound("Phase");
     return ok(phase);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -37,19 +38,21 @@ export async function PUT(request, { params }) {
     const body = await parseBody(request);
     if (!body) return fail("Invalid JSON body");
 
-    const { _id, createdAt, planSlug, planId, ...rest } = body;
+    const db       = await getDb();
+    const existing = await db.collection("phases").findOne({ _id: oid });
+    if (!existing) return notFound("Phase");
 
-    const db = await getDb();
+    const changes = validatePhaseChanges(existing, body);
     const result = await db.collection("phases").findOneAndUpdate(
       { _id: oid },
-      { $set: { ...rest, updatedAt: new Date() } },
+      { $set: { ...changes, updatedAt: new Date() } },
       { returnDocument: "after" }
     );
 
     if (!result) return notFound("Phase");
     return ok(result);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -63,32 +66,27 @@ export async function DELETE(request, { params }) {
     const oid    = toObjectId(id);
     if (!oid) return fail("Invalid id");
 
-    const db    = await getDb();
-    const phase = await db.collection("phases").findOne({ _id: oid });
-    if (!phase) return notFound("Phase");
+    // All-or-nothing, so a failure never leaves cards without a phase
+    const cardsDeleted = await withTransaction(async (db, session) => {
+      const phase = await db.collection("phases").findOne({ _id: oid }, { session });
+      if (!phase) throw new HttpError("Phase not found", 404);
 
-    // Delete all cards that belong to this phase
-    const cardResult = await db
-      .collection("cards")
-      .deleteMany({ planSlug: phase.planSlug, phase: phase.phaseId });
+      const { deletedCount } = await db
+        .collection("cards")
+        .deleteMany({ planSlug: phase.planSlug, phase: phase.phaseId }, { session });
 
-    await db.collection("phases").deleteOne({ _id: oid });
+      await db.collection("phases").deleteOne({ _id: oid }, { session });
 
-    // Decrement totalPhases on the parent plan
-    await db
-      .collection("plans")
-      .updateOne(
+      await db.collection("plans").updateOne(
         { slug: phase.planSlug },
-        {
-          $inc: {
-            totalPhases: -1,
-            totalCards:  -cardResult.deletedCount,
-          },
-        }
+        { $inc: { totalPhases: -1, totalCards: -deletedCount } },
+        { session }
       );
+      return deletedCount;
+    });
 
-    return ok({ deleted: true, cardsDeleted: cardResult.deletedCount });
+    return ok({ deleted: true, cardsDeleted });
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }

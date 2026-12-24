@@ -7,6 +7,7 @@ import { signOut }         from "next-auth/react";
 import PlansManager        from "./PlansManager";
 import PhasesManager       from "./PhasesManager";
 import CardsManager        from "./CardsManager";
+import BackupModal         from "./BackupModal";
 import styles              from "./AdminShell.module.css";
 
 export default function AdminShell({ initialPlans }) {
@@ -15,7 +16,7 @@ export default function AdminShell({ initialPlans }) {
   const [selectedPhase, setSelectedPhase] = useState(null);
   const [activeTab,     setActiveTab]     = useState("plans");
   const [toasts,        setToasts]        = useState([]);
-  const [exporting,     setExporting]     = useState(false);
+  const [backupOpen,    setBackupOpen]    = useState(false);
 
   // Toast system (#16)
   const addToast = useCallback((message, type = "success") => {
@@ -24,28 +25,12 @@ export default function AdminShell({ initialPlans }) {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
   }, []);
 
-  // Download every plan, phase and card as one JSON file
-  async function handleExport() {
-    setExporting(true);
-    try {
-      const res  = await fetch("/api/export");
-      const text = await res.text();
-      if (res.status === 401) throw new Error("your session has expired, sign in again");
-      if (!res.ok) throw new Error(`server error (${res.status})`);
-
-      const { counts } = JSON.parse(text); // also proves the file arrived complete
-      const href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-      const a    = document.createElement("a");
-      a.href     = href;
-      a.download = `daydeck-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(href), 10_000);
-      addToast(`Backup saved: ${counts.plans} plans, ${counts.phases} phases, ${counts.cards} cards`);
-    } catch (e) {
-      addToast(`Backup failed: ${e.message}`, "error");
-    } finally {
-      setExporting(false);
-    }
+  // After a restore every id and count may differ, so start again from the server
+  async function handleRestored() {
+    setSelectedPlan(null); setSelectedPhase(null); setActiveTab("plans");
+    const res = await fetch("/api/plans");
+    if (!res.ok) { window.location.reload(); return; }
+    setPlans((await res.json()).data);
   }
 
   function handleSelectPlan(plan) {
@@ -108,8 +93,8 @@ export default function AdminShell({ initialPlans }) {
         </nav>
 
         <div className={styles.topRight}>
-          <button className={styles.viewSiteBtn} onClick={handleExport} disabled={exporting} title="Download all plans, phases and cards">
-            {exporting ? "Backing up…" : "↓ Backup"}
+          <button className={styles.viewSiteBtn} onClick={() => setBackupOpen(true)} title="Download or restore all plans, phases and cards">
+            ↓ Backup
           </button>
           <a href="/" target="_blank" className={styles.viewSiteBtn}>↗ View Site</a>
           <button className={styles.signOutBtn} onClick={() => signOut({ callbackUrl: "/admin" })}>
@@ -117,6 +102,13 @@ export default function AdminShell({ initialPlans }) {
           </button>
         </div>
       </header>
+
+      <BackupModal
+        open={backupOpen}
+        onClose={() => setBackupOpen(false)}
+        onRestored={handleRestored}
+        onToast={addToast}
+      />
 
       {/* ── Three panels ── */}
       <div className={styles.panels}>

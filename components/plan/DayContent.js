@@ -2,6 +2,7 @@
 // components/plan/DayContent.js
 
 import { CARD_TYPES } from "@/lib/cardSchema";
+import { safeUrl }    from "@/lib/safeUrl";
 import styles         from "./DayContent.module.css";
 
 export default function DayContent({ plan, card, onNavigate, hasPrev, hasNext }) {
@@ -404,7 +405,8 @@ function LinkRow({ label, url }) {
       <span className={styles.sourceTitle}>{label}</span>
     </div>
   );
-  return url ? <a href={url} target="_blank" rel="noopener noreferrer">{content}</a> : content;
+  const href = safeUrl(url);
+  return href ? <a href={href} target="_blank" rel="noopener noreferrer">{content}</a> : content;
 }
 
 function SourceRow({ source }) {
@@ -416,5 +418,6 @@ function SourceRow({ source }) {
       <span className={styles.sourceBadge}>{source.b||"docs"}</span>
     </div>
   );
-  return source.u ? <a href={source.u} target="_blank" rel="noopener noreferrer">{content}</a> : content;
+  const href = safeUrl(source.u);
+  return href ? <a href={href} target="_blank" rel="noopener noreferrer">{content}</a> : content;
 }

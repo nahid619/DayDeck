@@ -12,7 +12,7 @@ import SmartPaste  from "./SmartPaste";
 import styles      from "./CardsManager.module.css";
 
 export default function CardsManager({ plan, phase, onToast }) {
-  const url = `/api/cards?planSlug=${plan.slug}&phase=${phase.phaseId}`;
+  const url = `/api/cards?planSlug=${encodeURIComponent(plan.slug)}&phase=${encodeURIComponent(phase.phaseId)}`;
   const { data: cards, loading, refetch } = useFetch(url);
   const { mutate, loading: saving, lastError } = useMutation();
 
@@ -32,6 +32,8 @@ export default function CardsManager({ plan, phase, onToast }) {
     planId:   plan._id,
     cardType: plan.cardType,
     phase:    phase.phaseId,
+    // Required on day-plan cards, and nearly always the phase's own label
+    ...(plan.cardType === CARD_TYPES.DAY_PLAN && { weekLabel: phase.label }),
   });
 
   // Strip blank {label:"",url:""} placeholder rows from flex "link" sections before saving
@@ -305,7 +307,7 @@ function CardField({ field, value, onChange }) {
   if (type === "number") return (
     <div className={styles.fieldRow}>
       {labelEl}
-      <input className={styles.input} type="number" value={value || ""}
+      <input className={styles.input} type="number" value={value ?? ""}
         onChange={e => onChange(e.target.value === "" ? "" : Number(e.target.value))} />
     </div>
   );

@@ -2,7 +2,8 @@
 export const dynamic = "force-dynamic";
 
 import { getDb }                               from "@/lib/mongodb";
-import { ok, fail, parseBody, requireAuth }    from "@/lib/apiHelpers";
+import { ok, fail, handleError, parseBody, requireAuth } from "@/lib/apiHelpers";
+import { validateNewCard }                     from "@/lib/validate";
 
 // GET /api/cards?planSlug=apex-30day[&phase=w1]
 export async function GET(request) {
@@ -28,7 +29,7 @@ export async function GET(request) {
 
     return ok(cards);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -41,17 +42,18 @@ export async function POST(request) {
     const body = await parseBody(request);
     if (!body) return fail("Invalid JSON body");
 
-    const { planSlug, planId, cardType, phase, ...cardData } = body;
-
-    if (!planSlug || !cardType) {
-      return fail("planSlug and cardType are required");
-    }
+    const { planSlug } = body;
+    if (typeof planSlug !== "string" || !planSlug) return fail("planSlug is required");
 
     const db = await getDb();
 
     // Verify the plan exists
     const plan = await db.collection("plans").findOne({ slug: planSlug });
     if (!plan) return fail(`Plan "${planSlug}" not found`, 404);
+
+    const card  = validateNewCard(plan.cardType, body);
+    const phase = await db.collection("phases").findOne({ planSlug, phaseId: card.phase });
+    if (!phase) return fail(`There is no phase with the ID "${card.phase}" in this plan`);
 
     // Next order in this plan
     const last = await db
@@ -64,12 +66,11 @@ export async function POST(request) {
 
     const doc = {
       planSlug,
-      planId:    planId || plan._id,
-      cardType,
-      phase:     phase || "",
+      planId:    plan._id,
+      cardType:  plan.cardType,
       order,
       createdAt: new Date(),
-      ...cardData,
+      ...card,
     };
 
     const result = await db.collection("cards").insertOne(doc);
@@ -81,6 +82,6 @@ export async function POST(request) {
 
     return ok({ ...doc, _id: result.insertedId }, 201);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }

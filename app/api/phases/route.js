@@ -2,7 +2,8 @@
 export const dynamic = "force-dynamic";
 
 import { getDb }                               from "@/lib/mongodb";
-import { ok, fail, parseBody, requireAuth }    from "@/lib/apiHelpers";
+import { ok, fail, handleError, parseBody, requireAuth } from "@/lib/apiHelpers";
+import { validateNewPhase }                    from "@/lib/validate";
 
 // GET /api/phases?planSlug=apex-30day
 export async function GET(request) {
@@ -23,7 +24,7 @@ export async function GET(request) {
 
     return ok(phases);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -36,12 +37,15 @@ export async function POST(request) {
     const body = await parseBody(request);
     if (!body) return fail("Invalid JSON body");
 
-    const { planSlug, planId, phaseId, label, title, meta, weekGoal, resources } = body;
-    if (!planSlug || !phaseId || !label) {
-      return fail("planSlug, phaseId, and label are required");
-    }
+    const { planSlug } = body;
+    if (typeof planSlug !== "string" || !planSlug) return fail("planSlug is required");
 
-    const db = await getDb();
+    const phase       = validateNewPhase(body);
+    const { phaseId } = phase;
+
+    const db   = await getDb();
+    const plan = await db.collection("plans").findOne({ slug: planSlug });
+    if (!plan) return fail(`Plan "${planSlug}" not found`, 404);
 
     // Prevent duplicate phaseId within same plan
     const exists = await db
@@ -62,17 +66,8 @@ export async function POST(request) {
 
     const doc = {
       planSlug,
-      planId:    planId  || null,
-      phaseId,
-      label:     label.trim(),
-      title:     title?.trim()    || "",
-      meta:      meta?.trim()     || "",
-      weekGoal:  weekGoal?.trim() || "",
-      resources: Array.isArray(resources)
-        ? resources
-            .map(r => ({ t: (r.t || "").trim(), u: (r.u || "").trim() }))
-            .filter(r => r.t || r.u)
-        : [],
+      planId: plan._id,
+      ...phase,
       order,
       createdAt: new Date(),
     };
@@ -86,6 +81,6 @@ export async function POST(request) {
 
     return ok({ ...doc, _id: result.insertedId }, 201);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }

@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { BSON }              from "mongodb";
 import { getDb }             from "@/lib/mongodb";
-import { fail, requireAuth } from "@/lib/apiHelpers";
+import { handleError, requireAuth } from "@/lib/apiHelpers";
 
 // GET /api/export — full backup of plans, phases and cards as one JSON file.
 // Uses MongoDB Extended JSON ({ "$oid": … }, { "$date": … }) so ids and dates
@@ -36,6 +36,6 @@ export async function GET(request) {
       },
     });
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }

@@ -3,7 +3,8 @@ export const dynamic = "force-dynamic";
 
 import { getDb }                                        from "@/lib/mongodb";
 import { ok, fail, notFound, toObjectId, parseBody,
-         requireAuth }                                  from "@/lib/apiHelpers";
+         requireAuth, handleError }                     from "@/lib/apiHelpers";
+import { validateCardChanges }                          from "@/lib/validate";
 
 // GET /api/cards/[id]
 export async function GET(request, { params }) {
@@ -20,7 +21,7 @@ export async function GET(request, { params }) {
     if (!card) return notFound("Card");
     return ok(card);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -37,20 +38,26 @@ export async function PUT(request, { params }) {
     const body = await parseBody(request);
     if (!body) return fail("Invalid JSON body");
 
-    // Strip immutable / computed fields
-    const { _id, createdAt, planSlug, planId, cardType, order, ...rest } = body;
+    const db       = await getDb();
+    const existing = await db.collection("cards").findOne({ _id: oid });
+    if (!existing) return notFound("Card");
 
-    const db = await getDb();
+    const changes = validateCardChanges(existing, body);
+    if (changes.phase) {
+      const phase = await db.collection("phases").findOne({ planSlug: existing.planSlug, phaseId: changes.phase });
+      if (!phase) return fail(`There is no phase with the ID "${changes.phase}" in this plan`);
+    }
+
     const result = await db.collection("cards").findOneAndUpdate(
       { _id: oid },
-      { $set: { ...rest, updatedAt: new Date() } },
+      { $set: { ...changes, updatedAt: new Date() } },
       { returnDocument: "after" }
     );
 
     if (!result) return notFound("Card");
     return ok(result);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -77,6 +84,6 @@ export async function DELETE(request, { params }) {
 
     return ok({ deleted: true });
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }

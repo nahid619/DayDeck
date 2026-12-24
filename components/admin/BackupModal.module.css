@@ -1,0 +1,14 @@
+.block { padding-bottom:18px; }
+.block + .block { padding-top:18px; border-top:1px solid var(--border); }
+.heading { font-size:14px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.text { font-size:13px; color:var(--muted); margin-bottom:12px; }
+.btn {
+  display:inline-block; font-size:12px; font-weight:700; color:var(--text);
+  background:var(--surf2); border:1px solid var(--border2);
+  border-radius:var(--radius); padding:8px 14px; cursor:pointer;
+  transition:border-color .15s;
+}
+.btn:hover, .btn:focus-within { border-color:var(--accent); }
+.btn:disabled, .btnOff { opacity:.5; cursor:default; }
+.file { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.chosen { font-size:13px; color:var(--text); margin-top:12px; overflow-wrap:anywhere; }

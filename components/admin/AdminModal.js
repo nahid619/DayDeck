@@ -9,6 +9,7 @@ export default function AdminModal({
   open, title, children,
   onClose, onConfirm, confirmLabel = "Save",
   confirmDanger = false, loading = false, error = "",
+  confirmDisabled = false, loadingLabel = "Saving…",
   isDirty = false,   // caller sets true when form has unsaved changes
 }) {
   const confirmRef = useRef(null);
@@ -62,9 +63,9 @@ export default function AdminModal({
             ref={confirmRef}
             className={`${styles.confirmBtn} ${confirmDanger ? styles.confirmDanger : ""}`}
             onClick={onConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
           >
-            {loading ? "Saving…" : confirmLabel}
+            {loading ? loadingLabel : confirmLabel}
           </button>
         </div>
       </div>

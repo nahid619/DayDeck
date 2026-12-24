@@ -1,13 +1,13 @@
 // app/api/parse-card/route.js
-// Calls Gemini directly — identical pattern to the working Salesforce project.
-// gemini-3-flash-preview: confirmed free tier, same key that works there.
+// Sends pasted text to Gemini and returns flex-card fields.
 
 export const dynamic = "force-dynamic";
 
 import { requireAuth } from "@/lib/apiHelpers";
 import { NextResponse }  from "next/server";
 
-const GEMINI_MODEL   = "gemini-2.5-flash";   // ← same model as working project
+// Set GEMINI_MODEL to switch models without a code change
+const GEMINI_MODEL   = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 const SYSTEM_PROMPT = `You are a structured-data extractor for a study-card CMS.
@@ -78,9 +78,10 @@ export async function POST(request) {
   const fullPrompt = `${SYSTEM_PROMPT}\n\n${text.trim()}`;
 
   try {
-    const geminiRes = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
+    const geminiRes = await fetch(GEMINI_API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // The key goes in a header: URLs end up in logs, headers normally don't
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: fullPrompt }] }],
       }),

@@ -4,6 +4,11 @@ import { signIn }   from "next-auth/react";
 import { useRouter } from "next/navigation";
 import styles from "./LoginForm.module.css";
 
+const ERRORS = {
+  "too-many-attempts": "Too many attempts. Please wait 15 minutes and try again.",
+  "login-unavailable": "Can't reach the database right now. Please try again shortly.",
+};
+
 export default function LoginForm() {
   const router = useRouter();
   const [form,    setForm]    = useState({ username: "", password: "" });
@@ -20,7 +25,7 @@ export default function LoginForm() {
     });
     setLoading(false);
     if (res?.ok) router.push("/admin/dashboard");
-    else setError("Invalid username or password");
+    else setError(ERRORS[res?.error] || "Invalid username or password");
   }
 
   return (

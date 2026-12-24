@@ -2,7 +2,8 @@
 export const dynamic = "force-dynamic";
 
 import { getDb }                               from "@/lib/mongodb";
-import { ok, fail, parseBody, requireAuth }    from "@/lib/apiHelpers";
+import { ok, fail, handleError, parseBody, requireAuth } from "@/lib/apiHelpers";
+import { validateNewPlan }                     from "@/lib/validate";
 
 // GET /api/plans — return all plans sorted by order
 // Counters (totalCards, totalPhases) are computed live from the DB
@@ -32,7 +33,7 @@ export async function GET(request) {
 
     return ok(plansWithCounts);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -45,24 +46,8 @@ export async function POST(request) {
     const body = await parseBody(request);
     if (!body) return fail("Invalid JSON body");
 
-    const {
-      slug, title, fullTitle, emoji, color,
-      tabLabel, cardType, description, eyebrow,
-    } = body;
-
-    if (!slug || !title || !cardType) {
-      return fail("slug, title, and cardType are required");
-    }
-
-    // Validate slug format — URL-safe only
-    if (!/^[a-z0-9-]+$/.test(slug)) {
-      return fail("Slug must be lowercase letters, numbers, and hyphens only (e.g. my-plan)");
-    }
-
-    // Validate color if provided
-    if (color && !/^#[0-9a-fA-F]{6}$/.test(color)) {
-      return fail("Color must be a valid 6-digit hex value (e.g. #60A5FA)");
-    }
+    const plan     = validateNewPlan(body);
+    const { slug } = plan;
 
     const db = await getDb();
 
@@ -80,16 +65,12 @@ export async function POST(request) {
     const order = last.length ? last[0].order + 1 : 1;
 
     const doc = {
-      slug,
-      title:      title.trim(),
-      fullTitle:  fullTitle?.trim() || title.trim(),
-      emoji:      emoji       || "📚",
-      color:      color       || "#60A5FA",
-      tabLabel:   tabLabel?.trim() || title.trim(),
-      cardType,
-      description: description?.trim() || "",
-      eyebrow:     eyebrow?.trim()     || "",
-      heroStats:  [],
+      ...plan,
+      fullTitle: plan.fullTitle || plan.title,
+      emoji:     plan.emoji     || "📚",
+      color:     plan.color     || "#60A5FA",
+      tabLabel:  plan.tabLabel  || plan.title,
+      heroStats:   [],
       totalCards:  0,
       totalPhases: 0,
       order,
@@ -99,6 +80,6 @@ export async function POST(request) {
     const result = await db.collection("plans").insertOne(doc);
     return ok({ ...doc, _id: result.insertedId }, 201);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }

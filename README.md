@@ -41,7 +41,8 @@ daydeck/
 │   │   │   └── [id]/
 │   │   ├── cards/                  # Cards CRUD
 │   │   │   └── [id]/
-│   │   └── export/                 # Full JSON backup (admin only)
+│   │   ├── export/                 # Full JSON backup (admin only)
+│   │   └── restore/                # Replace everything from a backup (admin only)
 │   ├── admin/
 │   │   ├── page.js                 # Login page
 │   │   └── dashboard/page.js       # Admin panel (protected)
@@ -133,6 +134,7 @@ NEXTAUTH_SECRET=your_generated_secret_here
 NEXTAUTH_URL=http://localhost:3000
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=your_strong_password_here
+GEMINI_API_KEY=your_gemini_key_here   # optional, for Smart Paste
 ```
 
 Generate a secure `NEXTAUTH_SECRET` with:
@@ -174,6 +176,8 @@ Open [http://localhost:3000](http://localhost:3000)
 | `NEXTAUTH_URL` | ✅ | Full public URL of the app |
 | `ADMIN_USERNAME` | ✅ | Admin login username |
 | `ADMIN_PASSWORD` | ✅ | Admin login password |
+| `GEMINI_API_KEY` | — | Needed only for Smart Paste → Paste Text |
+| `GEMINI_MODEL` | — | Gemini model to use (default `gemini-2.5-flash`) |
 
 ---
 
@@ -198,7 +202,7 @@ From the dashboard you can:
 - **Plans tab** — Create new plans, edit title/slug/emoji/color/order, delete plans (cascades to all phases and cards)
 - **Phases tab** — Select a plan, then add/edit/reorder/delete its phases
 - **Cards tab** — Select a plan, then add/edit/delete cards. Card fields shown depend on the plan's `cardType`
-- **↓ Backup** (top bar) — Download every plan, phase and card as one JSON file
+- **↓ Backup** (top bar) — Download every plan, phase and card as one JSON file, or restore from one. Restoring replaces all current content, and downloads a copy of it first
 
 All changes are live immediately — no rebuild or restart needed.
 
@@ -257,8 +261,10 @@ Between 768px and 1200px the sidebar and detail panel widths shrink proportional
 
 ## Security Notes
 
-- Passwords are compared using a timing-safe HMAC comparison via the Web Crypto API — no timing attack surface.
-- Failed login attempts have a 600ms artificial delay to slow brute-force attempts.
+- Username and password are hashed and compared in constant time.
+- After 10 failed logins from one IP address, further attempts are blocked for up to 15 minutes. The count is kept in MongoDB (`login_attempts`), so it holds across all Vercel instances. Failed attempts also have a 600ms delay.
+- Everything the admin panel saves is validated in `lib/validate.js`; unknown fields are ignored.
+- Links in cards only open `http`, `https` and `mailto` addresses (`lib/safeUrl.js`).
 - All API routes (`/api/plans`, `/api/phases`, `/api/cards`) require a valid JWT via `requireAuth()` before any database access.
 - The `/admin/dashboard` route is double-guarded by both `middleware.js` (edge-level redirect) and `getServerSession` inside the page component.
 
@@ -268,7 +274,7 @@ Between 768px and 1200px the sidebar and detail panel widths shrink proportional
 
 1. Push the repo to GitHub
 2. Import the project in [Vercel](https://vercel.com)
-3. Add all five environment variables under **Settings → Environment Variables**
+3. Add the environment variables listed above under **Settings → Environment Variables**
 4. Set `NEXTAUTH_URL` to your production URL (e.g. `https://daydeck.vercel.app`)
 5. Deploy — Vercel detects Next.js automatically
 
@@ -279,6 +285,5 @@ Between 768px and 1200px the sidebar and detail panel widths shrink proportional
 ## Known Limitations
 
 - **Single admin user** — credentials are stored as environment variables. Multi-user auth is not supported.
-- **No rate limiting** — the 600ms login delay helps but there is no hard request cap on the auth endpoint.
-- **Denormalized card/phase counters** — `totalCards` and `totalPhases` on each plan are incremented/decremented in separate operations and can drift if the server crashes mid-request. They are cosmetic only and do not affect data integrity.
+- **Denormalized card/phase counters** — `totalCards` and `totalPhases` on each plan are updated separately when a card or phase is created or a card is deleted, and can drift if the server crashes mid-request. They are cosmetic only and do not affect data integrity.
 - **Migration is destructive** — re-running `npm run migrate` drops and recreates all three MongoDB collections. Any admin panel edits will be lost.

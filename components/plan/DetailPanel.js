@@ -3,6 +3,7 @@
 // Right-side contextual panel — shows plan overview + selected card details.
 
 import { CARD_TYPES } from "@/lib/cardSchema";
+import { safeUrl }    from "@/lib/safeUrl";
 import styles         from "./DetailPanel.module.css";
 
 // Phase color palette — cycles every 8 phases
@@ -241,7 +242,8 @@ function SourceItem({ source }) {
     </div>
   );
 
-  return source.u
-    ? <a href={source.u} target="_blank" rel="noopener noreferrer">{inner}</a>
+  const href = safeUrl(source.u);
+  return href
+    ? <a href={href} target="_blank" rel="noopener noreferrer">{inner}</a>
     : inner;
 }

@@ -1,9 +1,10 @@
 // app/api/plans/[id]/route.js
 export const dynamic = "force-dynamic";
 
-import { getDb }                                        from "@/lib/mongodb";
+import { getDb, withTransaction }                       from "@/lib/mongodb";
 import { ok, fail, notFound, toObjectId, parseBody,
-         requireAuth }                                  from "@/lib/apiHelpers";
+         requireAuth, handleError, HttpError }          from "@/lib/apiHelpers";
+import { validatePlanChanges }                          from "@/lib/validate";
 
 // GET /api/plans/[id]
 export async function GET(request, { params }) {
@@ -24,7 +25,7 @@ export async function GET(request, { params }) {
     if (!plan) return notFound("Plan");
     return ok(plan);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -41,53 +42,36 @@ export async function PUT(request, { params }) {
     const body = await parseBody(request);
     if (!body) return fail("Invalid JSON body");
 
-    // Strip protected fields the client must not overwrite
-    const { _id, createdAt, totalCards, totalPhases, ...rest } = body;
+    // All-or-nothing: a slug change also has to reach every phase and card
+    const updated = await withTransaction(async (db, session) => {
+      const existing = await db.collection("plans").findOne({ _id: oid }, { session });
+      if (!existing) throw new HttpError("Plan not found", 404);
 
-    // Validate slug format if being changed
-    if (rest.slug && !/^[a-z0-9-]+$/.test(rest.slug)) {
-      return fail("Slug must be lowercase letters, numbers, and hyphens only (e.g. my-plan)");
-    }
+      const changes = validatePlanChanges(existing, body);
 
-    // Validate color if being changed
-    if (rest.color && !/^#[0-9a-fA-F]{6}$/.test(rest.color)) {
-      return fail("Color must be a valid 6-digit hex value (e.g. #60A5FA)");
-    }
+      if (changes.slug) {
+        const conflict = await db.collection("plans").findOne({ slug: changes.slug, _id: { $ne: oid } }, { session });
+        if (conflict) throw new HttpError(`Slug "${changes.slug}" is already taken`, 409);
 
-    const db = await getDb();
+        for (const name of ["phases", "cards"]) {
+          await db.collection(name).updateMany(
+            { planSlug: existing.slug },
+            { $set: { planSlug: changes.slug } },
+            { session }
+          );
+        }
+      }
 
-    // Fetch the existing plan so we can detect a slug change
-    const existing = await db.collection("plans").findOne({ _id: oid });
-    if (!existing) return notFound("Plan");
-
-    // Check slug uniqueness if slug is being changed
-    if (rest.slug && rest.slug !== existing.slug) {
-      const conflict = await db
-        .collection("plans")
-        .findOne({ slug: rest.slug, _id: { $ne: oid } });
-      if (conflict) return fail(`Slug "${rest.slug}" is already taken`, 409);
-
-      // Cascade the slug rename to all phases and cards that reference the old slug
-      await db.collection("phases").updateMany(
-        { planSlug: existing.slug },
-        { $set: { planSlug: rest.slug } }
+      return db.collection("plans").findOneAndUpdate(
+        { _id: oid },
+        { $set: { ...changes, updatedAt: new Date() } },
+        { returnDocument: "after", session }
       );
-      await db.collection("cards").updateMany(
-        { planSlug: existing.slug },
-        { $set: { planSlug: rest.slug } }
-      );
-    }
+    });
 
-    const result = await db.collection("plans").findOneAndUpdate(
-      { _id: oid },
-      { $set: { ...rest, updatedAt: new Date() } },
-      { returnDocument: "after" }
-    );
-
-    if (!result) return notFound("Plan");
-    return ok(result);
+    return ok(updated);
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
 
@@ -101,18 +85,19 @@ export async function DELETE(request, { params }) {
     const oid    = toObjectId(id);
     if (!oid) return fail("Invalid id");
 
-    const db = await getDb();
+    // All-or-nothing, so a failure never leaves phases or cards without a plan
+    const slug = await withTransaction(async (db, session) => {
+      const plan = await db.collection("plans").findOne({ _id: oid }, { session });
+      if (!plan) throw new HttpError("Plan not found", 404);
 
-    const plan = await db.collection("plans").findOne({ _id: oid });
-    if (!plan) return notFound("Plan");
+      await db.collection("phases").deleteMany({ planSlug: plan.slug }, { session });
+      await db.collection("cards").deleteMany({ planSlug: plan.slug }, { session });
+      await db.collection("plans").deleteOne({ _id: oid }, { session });
+      return plan.slug;
+    });
 
-    // Cascade-delete phases and cards belonging to this plan
-    await db.collection("phases").deleteMany({ planSlug: plan.slug });
-    await db.collection("cards").deleteMany({ planSlug: plan.slug });
-    await db.collection("plans").deleteOne({ _id: oid });
-
-    return ok({ deleted: true, slug: plan.slug });
+    return ok({ deleted: true, slug });
   } catch (e) {
-    return fail(e.message, 500);
+    return handleError(e);
   }
 }
