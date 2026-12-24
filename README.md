@@ -10,6 +10,7 @@ A personal study platform. Browse day-by-day roadmaps, Salesforce user stories, 
 
 - **Viewer**: sidebar, card and details side by side. Every card has its own link.
 - **Study tools**: mark cards complete, bookmark them, flag them for review and write notes. "Continue studying" returns to the last card.
+- **Plan ribbon**: all plans in one row. Drag it, use the mouse wheel or the arrows.
 - **Search**: `Ctrl+K` searches every card in every plan. The sidebar filters the open plan by text, status, effort, type or difficulty.
 - **Markdown and code**: cards support bold, italic, links, headings, lists, quotes, tables, `> [!NOTE]` callouts and code blocks with colors and a Copy button.
 - **Dark and light theme**, and a layout for phones.

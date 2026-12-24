@@ -134,7 +134,7 @@ export default function Sidebar({
           const pc     = getPhaseColor(phaseIdx);
 
           return (
-            <div key={phase.phaseId} className={styles.phaseGroup}>
+            <div key={phase.phaseId}>
               <button
                 className={styles.phaseHdr}
                 onClick={() => togglePhase(phase.phaseId)}
@@ -151,7 +151,7 @@ export default function Sidebar({
               </button>
 
               {isOpen && (
-                <div className={styles.phaseCards}>
+                <div>
                   {phaseCards.map(card => (
                     <CardLink
                       key={card._id}

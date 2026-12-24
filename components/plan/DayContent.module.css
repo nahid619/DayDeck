@@ -14,7 +14,7 @@
   top: 0;
   z-index: 10;
   background: var(--surf2);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border2);
   padding: 10px 20px;
   display: flex;
   align-items: center;
@@ -32,20 +32,17 @@
 }
 .navBtns { display: flex; gap: 6px; flex-shrink: 0; }
 .navBtn {
-  padding: 5px 14px;
-  background: none;
+  padding: 6px 14px;
+  background: var(--surf3);
   border: 1px solid var(--border2);
   border-radius: var(--radius);
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--text);
+  font-size: 12px;
   font-weight: 600;
   transition: background 0.15s, color 0.15s;
 }
-.navBtn:hover:not(:disabled) {
-  background: var(--surf3);
-  color: var(--text);
-}
-.navBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+.navBtn:hover:not(:disabled) { border-color: var(--accent); }
+.navBtn:disabled { background: none; color: var(--muted); border-style: dashed; cursor: not-allowed; }
 .navBtnGo {
   background: var(--accent);
   color: var(--on-accent);
@@ -305,13 +302,8 @@
   font-family: var(--mono);
 }
 
-/* Color accent bar — full-width breakout via negative margins */
-.colorBar {
-  height: 4px;
-  width: calc(100% + 56px);  /* 28px × 2 side padding */
-  margin: -24px -28px 24px;  /* break out of contentBody top + sides */
-  flex-shrink: 0;
-}
+/* Color accent bar */
+.colorBar { height: 4px; flex-shrink: 0; }
 
 /* Badge row — effort + dayType side by side */
 .badgeRow {

@@ -56,12 +56,10 @@ export default function DayContent({ plan, phase, card, onNavigate, hasPrev, has
         </div>
       </div>
 
+      {/* Outside the body, which has a maximum width: the line runs edge to edge */}
+      {card?.color && <div className={styles.colorBar} style={{ background: card.color }} />}
+
       <div className={styles.contentBody} key={card?._id}>
-        {/* Color accent bar — full width, outside padding. Must come first: it is
-            pulled up over the padding above it. */}
-        {card?.color && (
-          <div className={styles.colorBar} style={{ background: card.color }} />
-        )}
         <PhaseInfo phase={phase} />
         <StudyBar cardId={card._id} />
         <CardView cardType={plan.cardType} card={card} />

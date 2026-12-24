@@ -16,6 +16,7 @@ export default function HomeView({ plans, cardIds }) {
   const [navigating, setNavigating] = useState(false);
 
   const [filter,     setFilter]     = useState("all");
+  const [switched,   setSwitched]   = useState(false); // has a tab been used yet?
   const study                       = useStudy();
 
   const doneIn  = (plan) => (cardIds[plan.slug] || []).filter(id => study.done[id]).length;
@@ -47,7 +48,7 @@ export default function HomeView({ plans, cardIds }) {
   const totalCards = plans.reduce((sum, p) => sum + (p.totalCards || 0), 0);
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-page="home">
 
       {/* ── Navigation loading overlay ── */}
       {navigating && (
@@ -101,18 +102,20 @@ export default function HomeView({ plans, cardIds }) {
             key={t.value}
             className={`${styles.tab} ${filter === t.value ? styles.tabOn : ""}`}
             aria-pressed={filter === t.value}
-            onClick={() => setFilter(t.value)}
+            onClick={() => { setFilter(t.value); setSwitched(true); }}
           >{t.label}</button>
         ))}
       </div>
 
       {/* ── Plan Grid ── */}
-      <main className={styles.grid}>
+      {/* The key starts the grid fresh for each tab. Otherwise cards that are in both
+          tabs would stay on screen while only the others animate in. */}
+      <main className={styles.grid} key={filter}>
         {shown.map((plan, i) => (
           <PlanCard
             key={plan.slug}
             plan={plan}
-            index={i}
+            delay={switched ? 0 : i * 45}
             done={doneIn(plan)}
             onClick={() => open(`/plan/${plan.slug}`)}
           />
@@ -123,7 +126,7 @@ export default function HomeView({ plans, cardIds }) {
   );
 }
 
-function PlanCard({ plan, index, done, onClick }) {
+function PlanCard({ plan, delay, done, onClick }) {
   const label = CARD_TYPE_LABELS[plan.cardType] || plan.cardType;
   const color = plan.color || "var(--accent)";
 
@@ -133,7 +136,7 @@ function PlanCard({ plan, index, done, onClick }) {
       onClick={onClick}
       style={{
         "--card-color": color,
-        animationDelay: `${index * 45}ms`,
+        animationDelay: `${delay}ms`,
       }}
     >
       {/* Accent bar */}
@@ -141,10 +144,12 @@ function PlanCard({ plan, index, done, onClick }) {
 
       {/* Body */}
       <div className={styles.cardBody}>
-        <div className={styles.cardEmoji}>{plan.emoji}</div>
+        <div className={styles.cardTop}>
+          <span className={styles.cardEmoji}>{plan.emoji}</span>
+          {done > 0 && <div className={styles.cardProgress}><ProgressBar done={done} total={plan.totalCards} /></div>}
+        </div>
         <div className={styles.cardTitle}>{plan.title}</div>
         <div className={styles.cardSub}>{plan.fullTitle}</div>
-        {done > 0 && <div className={styles.cardProgress}><ProgressBar done={done} total={plan.totalCards} /></div>}
       </div>
 
       {/* Footer */}
