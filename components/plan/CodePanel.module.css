@@ -1,0 +1,59 @@
+/* components/plan/CodePanel.module.css */
+.panel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surf);
+  border-left: 1px solid var(--border2);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: var(--surf2);
+  border-bottom: 1px solid var(--border2);
+  flex-shrink: 0;
+}
+.title {
+  flex: 1;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.btn {
+  padding: 6px 12px;
+  background: var(--surf3);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+
+.frameBox { position: relative; flex: 1; min-height: 0; }
+.frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* CodeDeck is another website: it would otherwise receive the mouse during a drag */
+:global([data-resizing]) .frame { pointer-events: none; }
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* No room for three columns: cover the card (the top bar stays) */
+@media (max-width: 1024px) {
+  .panel { position: absolute; inset: 0; z-index: 101; border-left: none; }
+}

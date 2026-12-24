@@ -14,7 +14,7 @@ export default function Sidebar({
   selectedCard, onSelect,
   search, onSearch, filteredCards,
   filters, onFilter, onClearFilters, filterOptions, searchRef,
-  isOpen, onClose,
+  isOpen, onClose, collapsed,
 }) {
   const study = useStudy();
   const [openPhases, setOpenPhases] = useState(() =>
@@ -28,7 +28,7 @@ export default function Sidebar({
     setOpenPhases(Object.fromEntries(phases.map(p => [p.phaseId, true])));
   }, [plan.slug]); // eslint-disable-line
 
-  // Scroll active card into view when it changes (#12)
+  // Scroll active card into view when it changes (#12), or when the list opens again
   useEffect(() => {
     if (!activeRef.current || !containerRef.current) return;
     const container = containerRef.current;
@@ -39,7 +39,7 @@ export default function Sidebar({
     const conBot    = conTop + container.clientHeight;
     if (elTop < conTop + 40)        container.scrollTop = elTop - 40;
     else if (elBot > conBot - 40)   container.scrollTop = elBot - container.clientHeight + 40;
-  }, [selectedCard?._id]);
+  }, [selectedCard?._id, collapsed]);
 
   function togglePhase(id) {
     setOpenPhases(prev => ({ ...prev, [id]: !prev[id] }));
@@ -56,7 +56,7 @@ export default function Sidebar({
   const isDone      = (card) => !!study.done[card._id];
 
   return (
-    <aside className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ""}`} ref={containerRef}>
+    <aside className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ""} ${collapsed ? styles.collapsed : ""}`} ref={containerRef}>
       <div className={styles.searchRow}>
         <span className={styles.searchIcon}>⌕</span>
         <input

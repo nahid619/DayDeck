@@ -1,0 +1,33 @@
+/* components/plan/ResizeHandle.module.css
+   Both handles start exactly on the border and reach to its right, so they never
+   lie on top of a scrollbar, which sits to the left of it. */
+.handle {
+  position: absolute;
+  z-index: 11;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.left  { left: var(--left); }
+.right { left: calc(100% - var(--right)); }
+
+/* The grip shows that the line can be dragged */
+.handle::after {
+  content: "";
+  width: 4px;
+  height: 44px;
+  border-radius: 4px;
+  background: var(--muted2);
+  opacity: 0.7;
+}
+.handle:hover::after, .handle:active::after { background: var(--accent); opacity: 1; height: 72px; }
+.handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* These columns do not exist on small screens */
+@media (max-width: 1024px) { .right { display: none; } }
+@media (max-width: 768px)  { .left  { display: none; } }

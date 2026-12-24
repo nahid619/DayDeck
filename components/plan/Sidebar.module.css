@@ -1,13 +1,17 @@
 /* components/plan/Sidebar.module.css */
 
 .sidebar {
-  width: var(--sidebar-w);
-  flex-shrink: 0;
+  min-width: 0;
   background: var(--surf);
   border-right: 1px solid var(--border2);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+}
+
+/* Closed on a wide screen. It stays in place, so the filter and scroll position are kept. */
+@media (min-width: 769px) {
+  .collapsed { visibility: hidden; border: none; overflow: hidden; }
 }
 
 /* Search row */

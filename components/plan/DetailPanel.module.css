@@ -1,8 +1,7 @@
 /* components/plan/DetailPanel.module.css */
 
 .panel {
-  width: var(--detail-w);
-  flex-shrink: 0;
+  min-width: 0;
   background: var(--surf);
   border-left: 1px solid var(--border2);
   overflow-y: auto;

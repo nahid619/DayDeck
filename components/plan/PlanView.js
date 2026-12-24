@@ -3,17 +3,23 @@
 // Fixes: auto-select first card (#23), URL persistence (#24), expanded search (#4).
 
 import { useState, useMemo, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { OPEN_CARD_EVENT, isTyping } from "@/components/shell/SearchPalette";
 import useStudy      from "@/hooks/useStudy";
+import usePanels     from "@/hooks/usePanels";
 import { getStudy, setLast, toggle } from "@/lib/studyStore";
 import { cardTitle, cardBadge, cardBody, searchWords, matchesAll } from "@/lib/cardText";
 import Sidebar      from "./Sidebar";
 import DayContent   from "./DayContent";
 import DetailPanel  from "./DetailPanel";
+import CodePanel    from "./CodePanel";
+import ResizeHandle from "./ResizeHandle";
+import { codeWindowUrl } from "@/lib/codeWindow";
 import styles       from "./PlanView.module.css";
 
 const NO_FILTERS = {};
+const px = (width) => width ? `${width}px` : undefined;
 
 // Card details offered as a dropdown when a plan has at least two different values
 const DETAIL_FILTERS = [
@@ -28,6 +34,10 @@ export default function PlanView({ plan, phases, cards }) {
   const [search,        setSearch]        = useState("");
   const [filters,       setFilters]       = useState(NO_FILTERS);
   const [sidebarOpen,   setSidebarOpen]   = useState(false);
+  const [codeOpen,      setCodeOpen]      = useState(false);
+  const [codeUsed,      setCodeUsed]      = useState(false); // CodeDeck loads on first use only
+  const [panels, setPanels] = usePanels();
+  const codeUrl   = codeWindowUrl(plan);
   const study     = useStudy();
   const didInit   = useRef(false);
   const searchRef = useRef(null);
@@ -122,7 +132,11 @@ export default function PlanView({ plan, phases, cards }) {
     b: () => selectedCard && toggle("star", selectedCard._id),
     r: () => selectedCard && toggle("review", selectedCard._id),
     n: () => document.getElementById("card-note")?.focus(),
-    "/": () => { setSidebarOpen(true); searchRef.current?.focus(); },
+    "/": () => {
+      // Show the list first: a hidden box cannot take the cursor
+      flushSync(() => { setSidebarOpen(true); setPanels({ leftOpen: true }); });
+      searchRef.current?.focus();
+    },
     openCard: (id) => {
       const card = flatCards.find(c => c._id === id);
       if (card) selectCard(card);
@@ -133,8 +147,9 @@ export default function PlanView({ plan, phases, cards }) {
   useEffect(() => {
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && e.key.length === 1) return;
-      // Leave keys alone while typing, in a dialog, or when scrolling code sideways
-      if (isTyping(e.target) || e.target.closest?.("pre") || document.querySelector("[role=dialog]")) return;
+      // Leave keys alone while typing, in a dialog, when scrolling code sideways
+      // or when resizing the code window
+      if (isTyping(e.target) || e.target.closest?.("pre, [role=separator]") || document.querySelector("[role=dialog]")) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (key === "openCard" || !Object.hasOwn(actions.current, key)) return;
       e.preventDefault();
@@ -149,8 +164,21 @@ export default function PlanView({ plan, phases, cards }) {
     };
   }, []);
 
+  function toggleCode() {
+    setCodeOpen(open => !open);
+    setCodeUsed(true);
+  }
+
   return (
-    <div className={styles.body}>
+    <div
+      className={[
+        styles.body,
+        !panels.leftOpen && styles.leftClosed,
+        codeOpen ? styles.withCode : !panels.rightOpen && styles.rightClosed,
+      ].filter(Boolean).join(" ")}
+      style={{ "--user-left": px(panels.left), "--user-right": px(panels.right), "--user-code": px(panels.code) }}
+      data-plan-body
+    >
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div className={styles.sidebarBackdrop} onClick={() => setSidebarOpen(false)} />
@@ -181,6 +209,7 @@ export default function PlanView({ plan, phases, cards }) {
           filterOptions={filterOptions}
           filteredCards={filteredCards}
           isOpen={sidebarOpen}
+          collapsed={!panels.leftOpen}
           onClose={() => setSidebarOpen(false)}
         />
       </ErrorBoundary>
@@ -193,17 +222,53 @@ export default function PlanView({ plan, phases, cards }) {
           onNavigate={navigate}
           hasPrev={!!selectedCard && !!neighbor(-1)}
           hasNext={!!selectedCard && !!neighbor(1)}
+          codeOpen={codeOpen}
+          onToggleCode={codeUrl ? toggleCode : null}
+          leftOpen={panels.leftOpen}
+          onToggleLeft={() => setPanels({ leftOpen: !panels.leftOpen })}
+          rightOpen={panels.rightOpen}
+          onToggleRight={codeOpen ? null : () => setPanels({ rightOpen: !panels.rightOpen })}
         />
       </ErrorBoundary>
 
-      <ErrorBoundary>
-        <DetailPanel
-          plan={plan}
-          phases={phases}
-          cards={cards}
-          selectedCard={selectedCard}
+      {codeUsed && (
+        <CodePanel
+          url={codeUrl}
+          open={codeOpen}
+          onClose={() => setCodeOpen(false)}
         />
-      </ErrorBoundary>
+      )}
+
+      {!codeOpen && panels.rightOpen && (
+        <ErrorBoundary>
+          <DetailPanel
+            plan={plan}
+            phases={phases}
+            cards={cards}
+            selectedCard={selectedCard}
+          />
+        </ErrorBoundary>
+      )}
+
+      {panels.leftOpen && (
+        <ResizeHandle
+          side="left" name="--user-left" label="Resize the card list"
+          min={200} max={0.35} onChange={(left) => setPanels({ left })}
+        />
+      )}
+      {codeOpen ? (
+        <ResizeHandle
+          key="code"
+          side="right" name="--user-code" label="Resize the code window"
+          min={320} max={0.75} onChange={(code) => setPanels({ code })}
+        />
+      ) : panels.rightOpen && (
+        <ResizeHandle
+          key="details"
+          side="right" name="--user-right" label="Resize the details"
+          min={220} max={0.35} onChange={(right) => setPanels({ right })}
+        />
+      )}
     </div>
   );
 }

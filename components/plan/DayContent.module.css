@@ -1,6 +1,7 @@
 /* components/plan/DayContent.module.css */
 
 .main {
+  container-type: inline-size; /* lets the header react to the width of this column */
   flex: 1;
   overflow-y: auto;
   display: flex;
@@ -51,6 +52,14 @@
 }
 .navBtnGo:hover:not(:disabled) { opacity: 0.88; background: var(--accent); }
 
+.codeBtn { color: var(--accent); border-color: var(--accent); white-space: nowrap; }
+.codeBtn[aria-pressed="true"] { background: var(--effort-light-bg); }
+@container (max-width: 520px) { .codeWord { display: none; } }
+
+.panelBtn { padding: 7px 9px; flex-shrink: 0; }
+@media (max-width: 1024px) { .panelRight { display: none; } } /* no details column here */
+@media (max-width: 768px)  { .panelLeft  { display: none; } } /* the list has its own button */
+
 /* Empty state */
 .empty {
   flex: 1;
@@ -70,6 +79,9 @@
   max-width: 1000px;
   animation: contentFadeIn 0.25s ease both;
 }
+
+/* Much wider than the text, e.g. with both side panels closed: center it */
+@container (min-width: 1300px) { .contentBody { width: 100%; margin-inline: auto; } }
 
 @keyframes contentFadeIn {
   from { opacity: 0; transform: translateY(8px); }

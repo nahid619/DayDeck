@@ -10,7 +10,7 @@ import CodeBlock      from "./CodeBlock";
 import StudyBar, { NoteBox, FinishButton } from "./StudyBar";
 import styles         from "./DayContent.module.css";
 
-export default function DayContent({ plan, phase, card, onNavigate, hasPrev, hasNext }) {
+export default function DayContent({ plan, phase, card, onNavigate, hasPrev, hasNext, ...header }) {
   const mainRef = useRef(null);
 
   // Start every card at the top
@@ -24,13 +24,7 @@ export default function DayContent({ plan, phase, card, onNavigate, hasPrev, has
 
     return (
       <main className={styles.main}>
-        <div className={styles.contentHdr}>
-          <span className={styles.contentTitle}>Select an item from the sidebar</span>
-          <div className={styles.navBtns}>
-            <button className={styles.navBtn} disabled>← Prev</button>
-            <button className={`${styles.navBtn} ${styles.navBtnGo}`} disabled>Next →</button>
-          </div>
-        </div>
+        <Header title="Select an item from the sidebar" {...header} />
         <div className={styles.empty}>
           <span className={styles.emptyIcon}>📚</span>
           <span className={styles.emptyText}>{emptyLabel}</span>
@@ -48,13 +42,7 @@ export default function DayContent({ plan, phase, card, onNavigate, hasPrev, has
 
   return (
     <main className={styles.main} style={accentStyle} ref={mainRef}>
-      <div className={styles.contentHdr}>
-        <span className={styles.contentTitle}>{titleText}</span>
-        <div className={styles.navBtns}>
-          <button className={styles.navBtn} onClick={() => onNavigate(-1)} disabled={!hasPrev}>← Prev</button>
-          <button className={`${styles.navBtn} ${styles.navBtnGo}`} onClick={() => onNavigate(1)} disabled={!hasNext}>Next →</button>
-        </div>
-      </div>
+      <Header title={titleText} onNavigate={onNavigate} hasPrev={hasPrev} hasNext={hasNext} {...header} />
 
       {/* Outside the body, which has a maximum width: the line runs edge to edge */}
       {card?.color && <div className={styles.colorBar} style={{ background: card.color }} />}
@@ -68,6 +56,45 @@ export default function DayContent({ plan, phase, card, onNavigate, hasPrev, has
         <FinishButton cardId={card._id} hasNext={hasNext} onNext={() => onNavigate(1)} />
       </div>
     </main>
+  );
+}
+
+function Header({
+  title, onNavigate, hasPrev, hasNext,
+  codeOpen, onToggleCode, leftOpen, onToggleLeft, rightOpen, onToggleRight,
+}) {
+  return (
+    <div className={styles.contentHdr}>
+      <PanelButton side="left" open={leftOpen} onClick={onToggleLeft} name="the card list" />
+      <span className={styles.contentTitle}>{title}</span>
+      <div className={styles.navBtns}>
+        {onToggleCode && (
+          <button className={`${styles.navBtn} ${styles.codeBtn}`} onClick={onToggleCode} aria-pressed={codeOpen} aria-label="Code window">
+            {"</>"}<span className={styles.codeWord}> Code</span>
+          </button>
+        )}
+        <button className={styles.navBtn} onClick={() => onNavigate(-1)} disabled={!hasPrev}>← Prev</button>
+        <button className={`${styles.navBtn} ${styles.navBtnGo}`} onClick={() => onNavigate(1)} disabled={!hasNext}>Next →</button>
+      </div>
+      {onToggleRight && <PanelButton side="right" open={rightOpen} onClick={onToggleRight} name="the details" />}
+    </div>
+  );
+}
+
+/** Opens or closes a side panel. The filled part of the icon is that panel. */
+function PanelButton({ side, open, onClick, name }) {
+  const label = `${open ? "Hide" : "Show"} ${name}`;
+  return (
+    <button
+      className={`${styles.navBtn} ${styles.panelBtn} ${side === "left" ? styles.panelLeft : styles.panelRight}`}
+      onClick={onClick} aria-expanded={open} aria-label={label} title={label}
+    >
+      <svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="12" rx="2" />
+        <path d={side === "left" ? "M6 1v12" : "M10 1v12"} />
+        {open && <rect x={side === "left" ? 1 : 10} y="1" width="5" height="12" fill="currentColor" stroke="none" />}
+      </svg>
+    </button>
   );
 }
 
