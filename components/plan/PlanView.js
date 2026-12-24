@@ -15,7 +15,7 @@ import DayContent   from "./DayContent";
 import DetailPanel  from "./DetailPanel";
 import CodePanel    from "./CodePanel";
 import ResizeHandle from "./ResizeHandle";
-import { codeWindowUrl } from "@/lib/codeWindow";
+import { hasCodeWindow } from "@/lib/codeWindow";
 import styles       from "./PlanView.module.css";
 
 const NO_FILTERS = {};
@@ -37,7 +37,6 @@ export default function PlanView({ plan, phases, cards }) {
   const [codeOpen,      setCodeOpen]      = useState(false);
   const [codeUsed,      setCodeUsed]      = useState(false); // CodeDeck loads on first use only
   const [panels, setPanels] = usePanels();
-  const codeUrl   = codeWindowUrl(plan);
   const study     = useStudy();
   const didInit   = useRef(false);
   const searchRef = useRef(null);
@@ -223,7 +222,7 @@ export default function PlanView({ plan, phases, cards }) {
           hasPrev={!!selectedCard && !!neighbor(-1)}
           hasNext={!!selectedCard && !!neighbor(1)}
           codeOpen={codeOpen}
-          onToggleCode={codeUrl ? toggleCode : null}
+          onToggleCode={hasCodeWindow(plan) ? toggleCode : null}
           leftOpen={panels.leftOpen}
           onToggleLeft={() => setPanels({ leftOpen: !panels.leftOpen })}
           rightOpen={panels.rightOpen}
@@ -231,9 +230,10 @@ export default function PlanView({ plan, phases, cards }) {
         />
       </ErrorBoundary>
 
-      {codeUsed && (
+      {codeUsed && selectedCard && (
         <CodePanel
-          url={codeUrl}
+          plan={plan}
+          card={selectedCard}
           open={codeOpen}
           onClose={() => setCodeOpen(false)}
         />

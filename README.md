@@ -12,7 +12,7 @@ A personal study platform. Browse day-by-day roadmaps, Salesforce user stories, 
 - **Study tools**: mark cards complete, bookmark them, flag them for review and write notes. "Continue studying" returns to the last card.
 - **Side panels**: the card list and the details can be hidden with the buttons in the card header, and resized by dragging the line beside them (double-click to reset). The browser remembers it.
 - **Plan ribbon**: all plans in one row. Drag it, use the mouse wheel or the arrows.
-- **Code window**: the `</> Code` button opens [CodeDeck](https://codedeck-phi.vercel.app/) beside the card, to run Python and JavaScript. Which plans show it, and the language it starts in, is set in `lib/codeWindow.js`.
+- **Code window**: the `</> Code` button opens [CodeDeck](https://codedeck-phi.vercel.app/) beside the card, to run Python and JavaScript. It keeps separate code for every card, in the visitor's browser. Which plans show it, and the language it starts in, is set in `lib/codeWindow.js`.
 - **Search**: `Ctrl+K` searches every card in every plan. The sidebar filters the open plan by text, status, effort, type or difficulty.
 - **Markdown and code**: cards support bold, italic, links, headings, lists, quotes, tables, `> [!NOTE]` callouts and code blocks with colors and a Copy button.
 - **Dark and light theme**, and a layout for phones.

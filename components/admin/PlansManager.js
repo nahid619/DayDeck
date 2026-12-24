@@ -135,7 +135,7 @@ export default function PlansManager({ plans, setPlans, selectedPlan, onSelectPl
     <div className={styles.wrap}>
       <div className={styles.panelHdr}>
         <span className={styles.panelTitle}>Plans</span>
-        <span className={styles.hdrHint}>Tab order = drag order</span>
+        <span className={styles.hdrHint}>drag to reorder</span>
         <button className={styles.addBtn} onClick={openAdd}>+ Add</button>
       </div>
 
