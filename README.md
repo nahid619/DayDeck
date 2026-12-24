@@ -45,6 +45,7 @@ daydeck/
 │   │   │   └── [id]/
 │   │   ├── cards/                  # Cards CRUD
 │   │   │   └── [id]/
+│   │   ├── import/                 # Many phases and cards at once (admin only)
 │   │   ├── export/                 # Full JSON backup (admin only)
 │   │   └── restore/                # Replace everything from a backup (admin only)
 │   ├── admin/
@@ -206,6 +207,7 @@ From the dashboard you can:
 - **Plans tab** — Create new plans, edit title/slug/emoji/color/order, delete plans (cascades to all phases and cards)
 - **Phases tab** — Select a plan, then add/edit/reorder/delete its phases
 - **Cards tab** — Select a plan, then add/edit/delete cards. Card fields shown depend on the plan's `cardType`
+- **↑ Import** (Phases tab, Flex plans) — Turn a Markdown study guide into phases and cards. Headings such as `### Day 1 — Title`, `### Q1 — Title` or `### Project 1 — Title` become cards; the headings above them become phases. Importing again adds only what is missing, and everything is shown before it is saved
 - **↓ Backup** (top bar) — Download every plan, phase and card as one JSON file, or restore from one. Restoring replaces all current content, and downloads a copy of it first
 
 All changes are live immediately — no rebuild or restart needed.

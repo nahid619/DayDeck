@@ -5,23 +5,15 @@
 import { useState, useEffect, useRef } from "react";
 import useFetch    from "@/hooks/useFetch";
 import useMutation from "@/hooks/useMutation";
+import { autoPhaseId } from "@/lib/phaseId";
+import { CARD_TYPES }  from "@/lib/cardSchema";
 import AdminModal  from "./AdminModal";
+import ImportModal from "./ImportModal";
 import styles      from "./PhasesManager.module.css";
 
 const BLANK = { phaseId:"", label:"", title:"", meta:"", weekGoal:"", resources:[] };
 
-/** Internal phase key from its label: "Week 1" → "week1", made unique in the plan. */
-function autoPhaseId(label, phases) {
-  if (!label.trim()) return "";
-  const taken = new Set((phases || []).map(p => p.phaseId));
-  // Labels with no a-z/0-9 (e.g. Bangla) still need a usable key
-  const base  = label.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24) || "phase";
-  let id = base;
-  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-  return id;
-}
-
-export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onCountsChanged, onToast }) {
+export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onCountsChanged, onImported, onToast }) {
   const { data: phases, loading, refetch } = useFetch(`/api/phases?planSlug=${plan.slug}`);
   const { mutate, loading: saving, lastError } = useMutation();
   const [modal,       setModal]       = useState(null);
@@ -29,12 +21,13 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onCo
   const [error,       setError]       = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [isDirty,     setIsDirty]     = useState(false);
+  const [importing,   setImporting]   = useState(false);
 
   // Drag-to-reorder state (#20)
   const dragIdx   = useRef(null);
   const [dragOver, setDragOver] = useState(null);
 
-  useEffect(() => { setModal(null); }, [plan.slug]);
+  useEffect(() => { setModal(null); setImporting(false); }, [plan.slug]);
 
   const set = (k, v) => { setFormData(p => ({ ...p, [k]: v })); setIsDirty(true); };
 
@@ -137,8 +130,23 @@ export default function PhasesManager({ plan, selectedPhase, onSelectPhase, onCo
           <span className={styles.planEmoji}>{plan.emoji}</span>
           <span className={styles.panelTitle}>{plan.title}</span>
         </div>
+        {plan.cardType === CARD_TYPES.FLEX && (
+          <button className={styles.importBtn} onClick={() => setImporting(true)} title="Create phases and cards from a document">↑ Import</button>
+        )}
         <button className={styles.addBtn} onClick={openAdd}>+ Phase</button>
       </div>
+
+      {importing && (
+        <ImportModal
+          plan={plan}
+          onClose={() => setImporting(false)}
+          onImported={({ phases: p, cards: c, updated }) => {
+            setImporting(false);
+            refetch(); onCountsChanged(); onImported();
+            onToast(`Imported: ${c} new cards, ${p} new phases, ${updated} cards updated`);
+          }}
+        />
+      )}
 
       <div className={styles.subHint}>
         {plan.cardType === "day-plan"  && "Phases = Weeks / Modules · drag to reorder"}

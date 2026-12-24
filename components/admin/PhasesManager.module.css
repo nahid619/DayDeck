@@ -89,3 +89,12 @@
 }
 .dragHandle:active { cursor: grabbing; }
 .dragOver { outline: 2px dashed var(--accent); outline-offset: -2px; }
+
+
+/* Import from a document */
+.importBtn {
+  margin-left:auto; margin-right:6px; flex-shrink:0;
+  background:none; border:1px solid var(--border2); border-radius:var(--radius-sm);
+  color:var(--accent); font-size:11px; font-weight:700; padding:5px 8px; white-space:nowrap;
+}
+.importBtn:hover { border-color:var(--accent); }

@@ -6,6 +6,7 @@ import { CARD_TYPES, CARD_TYPE_LABELS } from "@/lib/cardSchema";
 import { safeUrl }    from "@/lib/safeUrl";
 import useStudy       from "@/hooks/useStudy";
 import { ProgressBar } from "./StudyBar";
+import { Inline }     from "./Markdown";
 import styles         from "./DetailPanel.module.css";
 
 /** Phase colors cycle every 8 phases. The values live in styles/theme.css, which
@@ -69,7 +70,7 @@ export default function DetailPanel({ plan, phases, cards, selectedCard }) {
           {phaseInfo?.weekGoal && (
             <div className={styles.detailBlock}>
               <div className={styles.detailLabel}>Goal</div>
-              <div className={styles.sectionText}>{phaseInfo.weekGoal}</div>
+              <div className={styles.sectionText}><Inline text={phaseInfo.weekGoal} /></div>
             </div>
           )}
 

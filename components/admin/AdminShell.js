@@ -17,6 +17,7 @@ export default function AdminShell({ initialPlans }) {
   const [activeTab,     setActiveTab]     = useState("plans");
   const [toasts,        setToasts]        = useState([]);
   const [backupOpen,    setBackupOpen]    = useState(false);
+  const [imports,       setImports]       = useState(0); // reloads the card list after an import
 
   // Toast system (#16)
   const addToast = useCallback((message, type = "success") => {
@@ -134,6 +135,7 @@ export default function AdminShell({ initialPlans }) {
               selectedPhase={selectedPhase}
               onSelectPhase={handleSelectPhase}
               onCountsChanged={refreshPlans}
+              onImported={() => setImports(n => n + 1)}
               onToast={addToast}
             />
           ) : (
@@ -146,7 +148,7 @@ export default function AdminShell({ initialPlans }) {
 
         <div className={`${styles.panel} ${styles.panelCards} ${activeTab !== "cards" ? styles.panelHidden : ""}`}>
           {selectedPlan && selectedPhase ? (
-            <CardsManager plan={selectedPlan} phase={selectedPhase} onCountsChanged={refreshPlans} onToast={addToast} />
+            <CardsManager key={imports} plan={selectedPlan} phase={selectedPhase} onCountsChanged={refreshPlans} onToast={addToast} />
           ) : (
             <div className={styles.emptyPanel}>
               <span className={styles.emptyIcon}>{selectedPlan ? "←" : "←←"}</span>

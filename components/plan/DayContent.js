@@ -352,7 +352,7 @@ function ConceptItem({ item }) {
 }
 
 
-function FlexCard({ card }) {
+export function FlexCard({ card }) {
   const sections = Array.isArray(card.sections) ? card.sections : [];
 
   return (
