@@ -29,10 +29,6 @@
   --yellow:  #fbbf24;
   --blue:    #3b82f6;
   --purple:  #a78bfa;
-  --cyan:    #22d3ee;
-  --green:   #34d399;
-  --orange:  #fb923c;
-  --pink:    #f472b6;
   --on-accent: #0C0E1A; /* text on an accent-colored button */
 
   /* Typography */
@@ -46,9 +42,7 @@
   --text-base: 15px;
   --text-md:   17px;
   --text-lg:   20px;
-  --text-xl:   24px;
   --text-2xl:  28px;
-  --text-3xl:  34px;
 
   /* Layout dimensions */
   --nav1-h:   48px;

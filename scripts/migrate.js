@@ -5,13 +5,14 @@
 // Drops and re-seeds the daydeck MongoDB database
 //
 // Usage:
-//   npm run migrate
+//   npm run migrate                             (empty database)
+//   npm run migrate -- --replace-everything     (deletes all current content first)
 //   (or: node --env-file=.env.local scripts/migrate.js)
 //
 // Make sure .env.local has MONGODB_URI set before running.
 
 import { readFileSync, readdirSync, existsSync } from "fs";
-import { join, basename } from "path";
+import { join } from "path";
 import { MongoClient } from "mongodb";
 import { CARD_TYPES } from "../lib/cardSchema.js";
 import { createIndexes } from "../lib/indexes.js";
@@ -557,7 +558,7 @@ const API_CHAPTER_NAMES = {
   ch6: "Advanced Patterns",
 };
 
-function deriveReferencePhases(cards, cardType, filename) {
+function deriveReferencePhases(cards) {
   // slds: group by modNum, api: group by filter (ch1-ch6), tech: group by filter
   const seen = new Map();
   for (const card of cards) {
@@ -617,7 +618,7 @@ function processFile(filename, html) {
     normalizedCards = rawCards.map(a => normalizeReferenceCard(a));
     phases          = extractPhases(html).length
       ? extractPhases(html)
-      : deriveReferencePhases(normalizedCards, meta.cardType, filename);
+      : deriveReferencePhases(normalizedCards);
   }
 
   const plan = {
@@ -625,8 +626,6 @@ function processFile(filename, html) {
     description:  heroMeta.description,
     eyebrow:      heroMeta.eyebrow,
     heroStats:    heroMeta.stats,
-    totalCards:   normalizedCards.length,
-    totalPhases:  phases.length,
     createdAt:    new Date(),
   };
 
@@ -706,6 +705,16 @@ async function main() {
     await client.connect();
     const db = client.db(DB_NAME);
     console.log(`✓  Connected → database: ${DB_NAME}`);
+
+    const existing = await db.collection("plans").countDocuments();
+    if (existing && !process.argv.includes("--replace-everything")) {
+      console.error(`\n❌  The database already has ${existing} plans. Nothing was changed.`);
+      console.error("    This script deletes ALL plans, phases and cards before importing.");
+      console.error("    Download a backup in the admin panel first. Then, if you are sure:");
+      console.error("    npm run migrate -- --replace-everything\n");
+      process.exitCode = 1;
+      return;
+    }
 
     // Drop existing collections
     console.log("\n🗑   Dropping existing collections …");

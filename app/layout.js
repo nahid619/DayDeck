@@ -1,5 +1,8 @@
+// The order matters: later files override earlier ones
+import "../styles/reset.css";
+import "../styles/theme.css";
+import "../styles/code.css";
 import "./globals.css";
-import AuthProvider from "./AuthProvider";
 
 export const metadata = {
   title: "DayDeck — Study Planner",
@@ -22,7 +25,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: APPLY_THEME }} />
       </head>
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        {children}
       </body>
     </html>
   );

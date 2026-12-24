@@ -243,15 +243,6 @@
   color: var(--purple);
   font-family: var(--mono);
 }
-.cmdTag {
-  padding: 4px 10px;
-  background: var(--surf3);
-  border: 1px solid var(--border2);
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  color: var(--blue);
-  font-family: var(--mono);
-}
 
 /* Code */
 .inlineCode {

@@ -58,7 +58,7 @@ export default function TopNav({ allPlans, currentSlug }) {
     if (viewportRef.current) ro.observe(viewportRef.current);
     if (trackRef.current)    ro.observe(trackRef.current);
     return () => ro.disconnect();
-  }, [offset]); // eslint-disable-line
+  }, [offset]);
 
   function scrollTabs(dir) {
     const maxOff = getMaxOffset();

@@ -343,7 +343,7 @@ function CardForm({ data, onChange, cardType, showAll, onToggleShowAll }) {
 }
 
 function CardField({ field, value, onChange }) {
-  const { key, label, type, hint, options, required } = field;
+  const { label, type, hint, options, required } = field;
 
   const labelEl = (
     <label className={styles.fieldLabel}>

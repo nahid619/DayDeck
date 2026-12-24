@@ -19,16 +19,15 @@ export default function useFetch(url) {
     if (!silent) setLoading(true);
     try {
       const res  = await fetch(url, { signal: controller.signal });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Request failed");
+      const json = await res.json().catch(() => null); // timeouts can return HTML
+      if (!res.ok || !json) throw new Error(json?.error || `Server error (${res.status})`);
       setData(json.data);
       setError(null);
     } catch (e) {
       if (e.name === "AbortError") return; // intentional cancel — ignore
       setError(e.message);
     } finally {
-      if (!controller.signal.aborted && !silent) setLoading(false);
-      else if (!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
     lastFetch.current = Date.now();
   }, [url]);
